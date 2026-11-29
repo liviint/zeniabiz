@@ -152,6 +152,14 @@ export default function TabLayout() {
         />
 
         <Tabs.Screen
+          name="mpesa/index"
+          options={{
+                tabBarButton: () => null,
+                tabBarItemStyle: { display: "none" },
+            }}
+        />
+
+        <Tabs.Screen
           name="settings/index"
           options={{
                 tabBarButton: () => null,

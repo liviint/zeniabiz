@@ -29,6 +29,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
         },
         { label: "Feedback", path: "/feedback", type: "internal" },
         { label: "Settings", path: "/settings", type: "internal" },
+        { label: "M-Pesa Integration", path: "/mpesa", type: "internal" },
         {
             label: hasPremiumPlus
                 ? "Premium Plus"
