@@ -1,7 +1,7 @@
 
 import { api } from "../../api";
 
-const BASE = "/mpesa-intergration";
+const BASE = "/mpesa-integration";
 
 const getList = (data) => {
     return Array.isArray(data) ? data : data?.results || [];
@@ -14,6 +14,7 @@ export const mpesaApi = {
     },
 
     createCredential: async (payload) => {
+
         const { data } = await api.post(`${BASE}/configurations/`, payload);
         return data;
     },

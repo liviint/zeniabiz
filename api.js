@@ -11,6 +11,7 @@ export let api = axios.create({baseURL})
 api.interceptors.request.use(
   async (config) => {
     const ctx = getActiveContextSync();
+    console.log(config.baseURL + config.url,"hello url config")
 
     if (ctx?.access_token) {
       config.headers.Authorization = `Bearer ${ctx.access_token}`;
