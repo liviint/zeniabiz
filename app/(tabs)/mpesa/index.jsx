@@ -12,6 +12,8 @@ import {
 import { BodyText, Card } from "../../../src/components/ThemeProvider/components";
 import { useThemeStyles } from "../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../src/services/mpesaApi";
+import { StatCard } from "../../../src/components/common/StatCard";
+import PageLoader from "../../../src/components/common/PageLoader"
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -98,33 +100,35 @@ export default function MpesaDashboard() {
     };
 
     const renderTransaction = ({ item }) => (
-        <Pressable
-            onPress={() => router.push(`/mpesa/transactions/${item.id}`)}
-            style={styles.transaction}
-        >
-            <View style={styles.transactionInfo}>
-                <BodyText style={styles.phone}>
-                    {item.phone_number}
-                </BodyText>
+        <Card style={styles.transaction}>
+            <Pressable
+                onPress={() => router.push(`/mpesa/transactions/${item.id}`)}
+                
+            >
+                <View style={styles.transactionInfo}>
+                    <BodyText style={styles.phone}>
+                        {item.phone_number}
+                    </BodyText>
 
-                <BodyText style={styles.date}>
-                    {new Date(item.created_at).toLocaleString("en-KE")}
-                </BodyText>
+                    <BodyText style={styles.date}>
+                        {new Date(item.created_at).toLocaleString("en-KE")}
+                    </BodyText>
 
-                <BodyText
-                    style={[
-                        styles.status,
-                        { color: statusColor(item.status) },
-                    ]}
-                >
-                    {statusLabel(item.status)}
-                </BodyText>
-            </View>
+                    <BodyText
+                        style={[
+                            styles.status,
+                            { color: statusColor(item.status) },
+                        ]}
+                    >
+                        {statusLabel(item.status)}
+                    </BodyText>
+                </View>
 
-            <BodyText style={styles.amount}>
-                {formatAmount(item.amount)}
-            </BodyText>
-        </Pressable>
+                <BodyText style={styles.amount}>
+                    {formatAmount(item.amount)}
+                </BodyText>
+            </Pressable>
+        </Card>
     );
 
     const refresh = async () => {
@@ -134,9 +138,7 @@ export default function MpesaDashboard() {
 
     if (loading) {
         return (
-            <View style={styles.loader}>
-                <ActivityIndicator size="large" color={COLORS.secondary} />
-            </View>
+            <PageLoader />
         );
     }
 
@@ -155,14 +157,9 @@ export default function MpesaDashboard() {
                 ListHeaderComponent={
                     <View>
                         <View style={styles.header}>
-                            <View>
-                                <BodyText style={globalStyles.title}>
-                                    M-Pesa
-                                </BodyText>
-                                <BodyText style={styles.subtitle}>
-                                    Receive payments directly from customers.
-                                </BodyText>
-                            </View>
+                            <BodyText style={globalStyles.title}>
+                                M-Pesa
+                            </BodyText>
 
                             <Pressable
                                 onPress={() => router.push("/mpesa/settings")}
@@ -175,23 +172,16 @@ export default function MpesaDashboard() {
                         </View>
 
                         <View style={styles.summaryRow}>
-                            <Card style={styles.summaryCard}>
-                                <BodyText style={styles.summaryLabel}>
-                                    Successful
-                                </BodyText>
-                                <BodyText style={styles.successValue}>
-                                    {successful}
-                                </BodyText>
-                            </Card>
+                            <StatCard
+                                label="Successful"
+                                value={successful}> 
+                            </StatCard>
 
-                            <Card style={styles.summaryCard}>
-                                <BodyText style={styles.summaryLabel}>
-                                    Pending
-                                </BodyText>
-                                <BodyText style={styles.pendingValue}>
-                                    {pending}
-                                </BodyText>
-                            </Card>
+                            <StatCard
+                                label="Pending"
+                                value={pending}> 
+                            </StatCard>
+
                         </View>
 
                         <Pressable
@@ -380,7 +370,6 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: COLORS.text,
     },
 
     link: {
@@ -399,7 +388,6 @@ const styles = StyleSheet.create({
     accountName: {
         fontWeight: "700",
         fontSize: 14,
-        color: COLORS.text,
     },
 
     accountMeta: {
@@ -414,17 +402,6 @@ const styles = StyleSheet.create({
         fontSize: 10,
     },
 
-    transaction: {
-        backgroundColor: COLORS.surface,
-        borderRadius: 12,
-        padding: 14,
-        marginBottom: 9,
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        elevation: 1,
-    },
-
     transactionInfo: {
         flex: 1,
     },
@@ -432,7 +409,6 @@ const styles = StyleSheet.create({
     phone: {
         fontWeight: "700",
         fontSize: 14,
-        color: COLORS.text,
     },
 
     date: {
