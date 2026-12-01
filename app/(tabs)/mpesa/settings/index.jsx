@@ -1,8 +1,6 @@
 
 import { useCallback, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
     Pressable,
     RefreshControl,
     ScrollView,
@@ -11,8 +9,10 @@ import {
     View,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-
+import { BodyText , SecondaryText, Card} from "../../../../src/components/ThemeProvider/components";
+import { useThemeStyles } from "../../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../../src/services/mpesaApi";
+import PageLoader from "../../../../src/components/common/PageLoader";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -29,7 +29,7 @@ const COLORS = {
 
 export default function MpesaSettingsScreen() {
     const router = useRouter();
-
+    const {globalStyles}  = useThemeStyles()
     const [credentials, setCredentials] = useState([]);
     const [accounts, setAccounts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -113,18 +113,11 @@ export default function MpesaSettingsScreen() {
     );
 
     if (loading) {
-        return (
-            <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={COLORS.secondary} />
-                <Text style={styles.loadingText}>
-                    Loading M-Pesa configuration...
-                </Text>
-            </View>
-        );
+        return <PageLoader />
     }
 
     return (
-        <View style={styles.container}>
+        <View style={globalStyles.container}>
             <ScrollView
                 contentContainerStyle={styles.content}
                 refreshControl={
@@ -137,16 +130,11 @@ export default function MpesaSettingsScreen() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Pressable onPress={() => router.back()}>
-                        <Text style={styles.backText}>‹ Back</Text>
-                    </Pressable>
-
-                    <Text style={styles.title}>M-Pesa Configuration</Text>
-
-                    <Text style={styles.subtitle}>
+                    <BodyText style={globalStyles.title}>M-Pesa Configuration</BodyText>
+                    <SecondaryText style={globalStyles.subtitle}>
                         Manage your Daraja credentials and the accounts
                         through which your business receives M-Pesa payments.
-                    </Text>
+                    </SecondaryText>
                 </View>
 
                 {/* Error */}
@@ -161,10 +149,10 @@ export default function MpesaSettingsScreen() {
                 )}
 
                 {/* Overview */}
-                <View style={styles.overviewCard}>
-                    <Text style={styles.overviewTitle}>
+                <Card >
+                    <BodyText style={styles.overviewTitle}>
                         Configuration overview
-                    </Text>
+                    </BodyText>
 
                     <View style={styles.overviewRow}>
                         <View style={styles.overviewItem}>
@@ -198,17 +186,17 @@ export default function MpesaSettingsScreen() {
                             </Text>
                         </View>
                     </View>
-                </View>
+                </Card>
 
                 {/* API Credentials */}
                 <View style={styles.sectionHeader}>
                     <View style={styles.sectionHeading}>
-                        <Text style={styles.sectionTitle}>
+                        <BodyText style={styles.sectionTitle}>
                             Daraja API Credentials
-                        </Text>
-                        <Text style={styles.sectionSubtitle}>
+                        </BodyText>
+                        <SecondaryText style={styles.sectionSubtitle}>
                             Your Safaricom Daraja application credentials.
-                        </Text>
+                        </SecondaryText>
                     </View>
 
                     <Pressable
@@ -227,45 +215,46 @@ export default function MpesaSettingsScreen() {
                     )
                 ) : (
                     credentials.map(credential => (
-                        <Pressable
-                            key={credential.id}
-                            style={styles.configCard}
-                            onPress={() => navigateToCredential(credential)}
-                        >
-                            <View style={styles.cardTopRow}>
-                                <Text style={styles.cardTitle}>
-                                    {credential.name}
+                        <Card key={credential.id}>
+                                <Pressable
+                                    key={credential.id}
+                                    onPress={() => navigateToCredential(credential)}
+                                >
+                                <View style={styles.cardTopRow}>
+                                    <BodyText style={styles.cardTitle}>
+                                        {credential.name}
+                                    </BodyText>
+
+                                    {renderStatus(credential.is_active)}
+                                </View>
+
+                                <Text style={styles.cardDescription}>
+                                    Environment:{" "}
+                                    <Text style={styles.cardStrong}>
+                                        {credential.environment?.toUpperCase()}
+                                    </Text>
                                 </Text>
 
-                                {renderStatus(credential.is_active)}
-                            </View>
-
-                            <Text style={styles.cardDescription}>
-                                Environment:{" "}
-                                <Text style={styles.cardStrong}>
-                                    {credential.environment?.toUpperCase()}
-                                </Text>
-                            </Text>
-
-                            <View style={styles.cardBottomRow}>
-                                <Text style={styles.editText}>
-                                    Manage credentials
-                                </Text>
-                                <Text style={styles.chevron}>›</Text>
-                            </View>
-                        </Pressable>
+                                <View style={styles.cardBottomRow}>
+                                    <Text style={styles.editText}>
+                                        Manage credentials
+                                    </Text>
+                                    <Text style={styles.chevron}>›</Text>
+                                </View>
+                            </Pressable>
+                        </Card>
                     ))
                 )}
 
                 {/* Receiving Accounts */}
                 <View style={[styles.sectionHeader, styles.accountSection]}>
                     <View style={styles.sectionHeading}>
-                        <Text style={styles.sectionTitle}>
+                        <BodyText style={styles.sectionTitle}>
                             Receiving Accounts
-                        </Text>
-                        <Text style={styles.sectionSubtitle}>
+                        </BodyText>
+                        <SecondaryText style={styles.sectionSubtitle}>
                             Till Numbers and Paybill accounts.
-                        </Text>
+                        </SecondaryText>
                     </View>
 
                     <Pressable
@@ -284,44 +273,47 @@ export default function MpesaSettingsScreen() {
                     )
                 ) : (
                     accounts.map(account => (
-                        <Pressable
+                        <Card
                             key={account.id}
-                            style={styles.configCard}
-                            onPress={() => navigateToAccount(account)}
                         >
-                            <View style={styles.cardTopRow}>
-                                <Text style={styles.cardTitle}>
-                                    {account.name}
-                                </Text>
+                            <Pressable
+                                onPress={() => navigateToAccount(account)}
+                            >
+                                <View style={styles.cardTopRow}>
+                                    <BodyText style={styles.cardTitle}>
+                                        {account.name}
+                                    </BodyText>
 
-                                {renderStatus(account.is_active)}
-                            </View>
-
-                            <Text style={styles.accountType}>
-                                {account.account_type?.toUpperCase()}
-                            </Text>
-
-                            <Text style={styles.cardDescription}>
-                                {getAccountNumber(account)}
-                            </Text>
-
-                            <View style={styles.cardBottomRow}>
-                                <View>
-                                    {account.is_default && (
-                                        <Text style={styles.defaultLabel}>
-                                            Default receiving account
-                                        </Text>
-                                    )}
+                                    {renderStatus(account.is_active)}
                                 </View>
 
-                                <Text style={styles.editText}>
-                                    Manage
-                                    <Text style={styles.chevron}> ›</Text>
+                                <Text style={styles.accountType}>
+                                    {account.account_type?.toUpperCase()}
                                 </Text>
-                            </View>
-                        </Pressable>
-                    ))
-                )}
+
+                                <Text style={styles.cardDescription}>
+                                    {getAccountNumber(account)}
+                                </Text>
+
+                                <View style={styles.cardBottomRow}>
+                                    <View>
+                                        {account.is_default && (
+                                            <Text style={styles.defaultLabel}>
+                                                Default receiving account
+                                            </Text>
+                                        )}
+                                    </View>
+
+                                    <Text style={styles.editText}>
+                                        Manage
+                                        <Text style={styles.chevron}> ›</Text>
+                                    </Text>
+                                </View>
+                            </Pressable>
+                        </Card>
+                ))
+            )
+        }
 
                 {/* Help */}
                 <View style={styles.helpCard}>
@@ -380,16 +372,8 @@ const styles = StyleSheet.create({
         lineHeight: 20,
         marginTop: 7,
     },
-    overviewCard: {
-        backgroundColor: COLORS.surface,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        padding: 16,
-        marginBottom: 26,
-    },
+
     overviewTitle: {
-        color: COLORS.text,
         fontSize: 15,
         fontWeight: "700",
         marginBottom: 18,
@@ -430,12 +414,10 @@ const styles = StyleSheet.create({
         marginRight: 10,
     },
     sectionTitle: {
-        color: COLORS.text,
         fontSize: 17,
         fontWeight: "700",
     },
     sectionSubtitle: {
-        color: COLORS.muted,
         fontSize: 12,
         marginTop: 4,
     },
@@ -450,14 +432,7 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: "700",
     },
-    configCard: {
-        backgroundColor: COLORS.surface,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        padding: 15,
-        marginBottom: 10,
-    },
+    
     cardTopRow: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -465,7 +440,6 @@ const styles = StyleSheet.create({
     },
     cardTitle: {
         flex: 1,
-        color: COLORS.text,
         fontSize: 15,
         fontWeight: "700",
         marginRight: 10,
