@@ -322,12 +322,12 @@ export default function STKPushScreen() {
                 </View>
 
                 {/* Summary */}
-                <View style={styles.summaryCard}>
-                    <Text style={styles.summaryLabel}>Payment request</Text>
+                <Card style={styles.summaryCard}>
+                    <BodyText style={styles.summaryLabel}>Payment request</BodyText>
 
                     <View style={styles.summaryRow}>
                         <Text style={styles.summaryText}>Phone number</Text>
-                        <Text style={styles.summaryValue}>
+                        <Text style={styles.summaryAmount}>
                             {phoneNumber || "—"}
                         </Text>
                     </View>
@@ -338,7 +338,7 @@ export default function STKPushScreen() {
                             KES {Number(amount || 0).toLocaleString()}
                         </Text>
                     </View>
-                </View>
+                </Card>
 
                 <Pressable
                     style={[
@@ -519,15 +519,12 @@ const styles = StyleSheet.create({
         marginTop: 7,
     },
     summaryCard: {
-        backgroundColor: COLORS.surface,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: COLORS.border,
         padding: 15,
         marginBottom: 20,
     },
     summaryLabel: {
-        color: COLORS.text,
         fontSize: 14,
         fontWeight: "700",
         marginBottom: 12,
