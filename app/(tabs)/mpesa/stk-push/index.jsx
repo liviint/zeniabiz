@@ -15,6 +15,8 @@ import {
 import { useRouter } from "expo-router";
 import { newUuid } from "../../../../src/db/utils";
 import { mpesaApi } from "../../../../src/services/mpesaApi";
+import { BodyText, SecondaryText, Card , Input, FormLabel,} from "../../../../src/components/ThemeProvider/components";
+import { useThemeStyles } from "../../../../src/hooks/useThemeStyles";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -30,7 +32,7 @@ const COLORS = {
 
 export default function STKPushScreen() {
     const router = useRouter();
-
+    const {globalStyles} = useThemeStyles()
     const [accounts, setAccounts] = useState([]);
     const [selectedAccount, setSelectedAccount] = useState(null);
 
@@ -210,7 +212,7 @@ export default function STKPushScreen() {
 
     return (
         <KeyboardAvoidingView
-            style={styles.container}
+            style={globalStyles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <ScrollView
@@ -218,27 +220,24 @@ export default function STKPushScreen() {
                 keyboardShouldPersistTaps="handled"
             >
                 <View style={styles.header}>
-                    <Pressable onPress={() => router.back()}>
-                        <Text style={styles.backText}>‹ Back</Text>
-                    </Pressable>
-
-                    <Text style={styles.title}>STK Push</Text>
-                    <Text style={styles.subtitle}>
-                        Request payment directly from a customer's M-Pesa account.
-                    </Text>
+                    
+                    <BodyText style={globalStyles.title}>STK Push</BodyText>
+                    <SecondaryText style={globalStyles.subtitle}>
+                        Request payment directly from a customer&apos;s M-Pesa account.
+                    </SecondaryText>
                 </View>
 
                 <View style={styles.infoBox}>
                     <Text style={styles.infoTitle}>How it works</Text>
                     <Text style={styles.infoText}>
-                        Enter the customer's phone number and amount. They will
+                        Enter the customer&apos;s phone number and amount. They will
                         receive an M-Pesa prompt on their phone to authorize payment.
                     </Text>
                 </View>
 
                 {/* Receiving account */}
                 <View style={styles.section}>
-                    <Text style={styles.label}>Receiving account</Text>
+                    <BodyText style={styles.label}>Receiving account</BodyText>
 
                     {loadingAccounts ? (
                         <ActivityIndicator color={COLORS.secondary} />
@@ -263,24 +262,26 @@ export default function STKPushScreen() {
                                 const selected = selectedAccount?.id === account.id;
 
                                 return (
-                                    <Pressable
-                                        key={account.id}
-                                        style={[
-                                            styles.accountCard,
-                                            selected && styles.selectedAccount,
-                                        ]}
-                                        onPress={() => setSelectedAccount(account)}
-                                    >
-                                        <View style={styles.accountRadio}>
-                                            {selected && (
-                                                <View style={styles.accountRadioInner} />
-                                            )}
-                                        </View>
+                                    <Card
+                                    key={account.id}>
+                                        <Pressable
+                                            key={account.id}
+                                            style={[
+                                                styles.accountCard,
+                                                selected && styles.selectedAccount,
+                                            ]}
+                                            onPress={() => setSelectedAccount(account)}
+                                        >
+                                            <View style={styles.accountRadio}>
+                                                {selected && (
+                                                    <View style={styles.accountRadioInner} />
+                                                )}
+                                            </View>
 
                                         <View style={styles.accountDetails}>
-                                            <Text style={styles.accountName}>
+                                            <BodyText style={styles.accountName}>
                                                 {account.name}
-                                            </Text>
+                                            </BodyText>
                                             <Text style={styles.accountNumber}>
                                                 {formatAccountName(account)}
                                             </Text>
@@ -292,55 +293,32 @@ export default function STKPushScreen() {
                                             )}
                                         </View>
                                     </Pressable>
+                                    </Card>
+                                    
                                 );
                             })}
                         </View>
                     )}
                 </View>
 
-                {/* Phone number */}
-                <View style={styles.section}>
-                    <Text style={styles.label}>Customer phone number</Text>
-
-                    <View style={styles.inputContainer}>
-                        <Text style={styles.phonePrefix}>+254</Text>
-                        <TextInput
-                            style={styles.input}
-                            value={phoneNumber}
-                            onChangeText={setPhoneNumber}
-                            placeholder="712345678"
-                            placeholderTextColor="#999"
-                            keyboardType="phone-pad"
-                            maxLength={13}
-                        />
-                    </View>
-
-                    <Text style={styles.helperText}>
-                        Enter a Kenyan M-Pesa number, e.g. 0712345678.
-                    </Text>
+            
+                            
+                <View style={globalStyles.formGroup}>
+                    <FormLabel style={styles.label}>Customer phone number</FormLabel>
+                    <Input
+                        placeholder="712345678"
+                        value={phoneNumber}
+                        onChangeText={(v) => setPhoneNumber(v)}
+                    />
                 </View>
 
-                {/* Amount */}
-                <View style={styles.section}>
-                    <Text style={styles.label}>Amount to request</Text>
-
-                    <View style={styles.amountContainer}>
-                        <Text style={styles.currency}>KES</Text>
-                        <TextInput
-                            style={styles.amountInput}
-                            value={amount}
-                            onChangeText={value =>
-                                setAmount(value.replace(/[^0-9]/g, ""))
-                            }
-                            placeholder="0"
-                            placeholderTextColor="#999"
-                            keyboardType="number-pad"
-                        />
-                    </View>
-
-                    <Text style={styles.helperText}>
-                        Enter the amount in whole Kenyan shillings.
-                    </Text>
+                <View style={globalStyles.formGroup}>
+                    <FormLabel style={styles.label}>Amount to request</FormLabel>
+                    <Input
+                        placeholder="0"
+                        value={amount}
+                        onChangeText={(v) => setAmount(v.replace(/[^0-9]/g, ""))}
+                    />
                 </View>
 
                 {/* Summary */}
@@ -443,7 +421,6 @@ const styles = StyleSheet.create({
         marginBottom: 22,
     },
     label: {
-        color: COLORS.text,
         fontSize: 15,
         fontWeight: "600",
         marginBottom: 10,
@@ -454,15 +431,9 @@ const styles = StyleSheet.create({
     accountCard: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 12,
         padding: 14,
     },
     selectedAccount: {
-        borderColor: COLORS.secondary,
-        borderWidth: 2,
     },
     accountRadio: {
         height: 20,
@@ -486,7 +457,6 @@ const styles = StyleSheet.create({
     accountName: {
         fontSize: 14,
         fontWeight: "700",
-        color: COLORS.text,
     },
     accountNumber: {
         fontSize: 12,
@@ -510,7 +480,6 @@ const styles = StyleSheet.create({
         height: 52,
     },
     phonePrefix: {
-        color: COLORS.text,
         fontSize: 15,
         fontWeight: "600",
         marginRight: 10,
