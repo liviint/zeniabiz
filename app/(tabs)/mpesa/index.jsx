@@ -2,7 +2,6 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
-    ActivityIndicator,
     FlatList,
     Pressable,
     RefreshControl,
@@ -14,6 +13,7 @@ import { useThemeStyles } from "../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../src/services/mpesaApi";
 import { StatCard } from "../../../src/components/common/StatCard";
 import PageLoader from "../../../src/components/common/PageLoader"
+import { dateFormat } from "../../../utils/dateFormat";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -111,7 +111,7 @@ export default function MpesaDashboard() {
                     </BodyText>
 
                     <BodyText style={styles.date}>
-                        {new Date(item.created_at).toLocaleString("en-KE")}
+                        {dateFormat(item.created_at,true)}
                     </BodyText>
 
                     <BodyText
