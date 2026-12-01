@@ -252,7 +252,7 @@ export default function MpesaDashboard() {
                                 Recent transactions
                             </BodyText>
 
-                            <Pressable
+                            {/* <Pressable
                                 onPress={() =>
                                     router.push("/mpesa/transactions")
                                 }
@@ -260,7 +260,7 @@ export default function MpesaDashboard() {
                                 <BodyText style={styles.link}>
                                     View all
                                 </BodyText>
-                            </Pressable>
+                            </Pressable> */}
                         </View>
                     </View>
                 }

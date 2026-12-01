@@ -228,12 +228,12 @@ export default function MpesaSettingsScreen() {
                                     {renderStatus(credential.is_active)}
                                 </View>
 
-                                <Text style={styles.cardDescription}>
+                                <BodyText style={styles.cardDescription}>
                                     Environment:{" "}
-                                    <Text style={styles.cardStrong}>
+                                    <BodyText style={styles.cardStrong}>
                                         {credential.environment?.toUpperCase()}
-                                    </Text>
-                                </Text>
+                                    </BodyText>
+                                </BodyText>
 
                                 <View style={styles.cardBottomRow}>
                                     <Text style={styles.editText}>
@@ -471,7 +471,6 @@ const styles = StyleSheet.create({
         marginTop: 8,
     },
     cardStrong: {
-        color: COLORS.text,
         fontWeight: "700",
     },
     accountType: {
