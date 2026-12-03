@@ -10,6 +10,7 @@ import {
     View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 
 import {
     BodyText,
@@ -116,7 +117,7 @@ function DetailSection({ title, children }) {
 export default function MpesaTransactionDetailsScreen() {
     const { id } = useLocalSearchParams();
     const router = useRouter();
-
+    const { globalStyles } = useThemeStyles()
     const transactionId = Array.isArray(id) ? id[0] : id;
 
     const [transaction, setTransaction] = useState(null);
@@ -261,16 +262,8 @@ export default function MpesaTransactionDetailsScreen() {
             >
                 {/* Header */}
                 <View style={styles.header}>
-                    <Pressable
-                        onPress={() => router.back()}
-                        style={styles.backLink}
-                    >
-                        <BodyText style={styles.backLinkText}>
-                            ← Back to transactions
-                        </BodyText>
-                    </Pressable>
 
-                    <BodyText style={styles.pageTitle}>
+                    <BodyText style={globalStyles.title}>
                         Transaction Details
                     </BodyText>
 
@@ -291,7 +284,7 @@ export default function MpesaTransactionDetailsScreen() {
                         </BodyText>
                     </Pressable>
 
-                    {isPending && (
+                    {/* {isPending && (
                         <Pressable
                             style={[
                                 styles.primaryButton,
@@ -311,7 +304,7 @@ export default function MpesaTransactionDetailsScreen() {
                                 </BodyText>
                             )}
                         </Pressable>
-                    )}
+                    )} */}
                 </View>
 
                 {error ? (
