@@ -1,7 +1,14 @@
+import { useFonts } from "expo-font";
+import {
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+} from "@expo-google-fonts/poppins";
 import analytics from "@react-native-firebase/analytics";
 import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
-import { BackHandler } from "react-native";
+import { BackHandler, ActivityIndicator, View } from "react-native";
 import "react-native-reanimated";
 import AppLockProvider from "../src/components/AppDataProvider/AppLockProvider";
 import AppDataProvider from "../src/components/AppDataProvider/index";
@@ -15,6 +22,8 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const router = useRouter();
+
+ 
 
   // Handle Android hardware back button
   useEffect(() => {
@@ -31,6 +40,25 @@ export default function RootLayout() {
   useEffect(() => {
     analytics().setAnalyticsCollectionEnabled(!__DEV__);
   }, []);
+
+  const [fontsLoaded] = useFonts({
+        Poppins_400Regular,
+        Poppins_500Medium,
+        Poppins_600SemiBold,
+        Poppins_700Bold,
+    });
+
+    if (!fontsLoaded) {
+        return (
+            <View style={{
+                flex: 1,
+                justifyContent: "center",
+                alignItems: "center",
+            }}>
+                <ActivityIndicator />
+            </View>
+        );
+    }
 
   return (
     <ReduxProvider>

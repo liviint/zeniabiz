@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useSelector } from "react-redux";
-import { lightTheme, darkTheme } from "../styles/theme";
+import { lightTheme, darkTheme, FONTS } from "../styles/theme";
 import { createGlobalStyles } from "../styles/global";
 
 export const useThemeStyles = () => {
@@ -9,5 +9,5 @@ export const useThemeStyles = () => {
 
     const styles = useMemo(() => createGlobalStyles(colors), [theme]);
 
-    return { globalStyles:styles, colors };
+    return { globalStyles:styles, colors , fonts:FONTS};
 };

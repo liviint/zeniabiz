@@ -1,4 +1,10 @@
-// theme.js
+export const FONTS = {
+    regular: "Poppins_400Regular",
+    medium: "Poppins_500Medium",
+    semiBold: "Poppins_600SemiBold",
+    bold: "Poppins_700Bold",
+};
+
 export const lightTheme = {
   colors: {
     primary: "#FF6B6B",
@@ -15,8 +21,10 @@ export const lightTheme = {
     tint: "#4DB6AC",
   },
   fonts: {
-    heading: "Poppins_700Bold",
-    body: "Inter_400Regular",
+    heading: FONTS.bold,
+    body: FONTS.regular,
+    medium: FONTS.medium,
+    semiBold: FONTS.semiBold,
   },
 };
 
@@ -36,7 +44,10 @@ export const darkTheme = {
     tint: "#4DB6AC",
   },
   fonts: {
-    heading: "Poppins_700Bold",
-    body: "Inter_400Regular",
-  },
+      heading: FONTS.bold,
+      body: FONTS.regular,
+      medium: FONTS.medium,
+      semiBold: FONTS.semiBold,
+    },
 };
+
