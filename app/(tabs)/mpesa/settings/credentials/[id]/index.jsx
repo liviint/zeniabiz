@@ -8,9 +8,7 @@ import {
     Pressable,
     ScrollView,
     StyleSheet,
-    Switch,
     Text,
-    TextInput,
     View,
 } from "react-native";
 import {

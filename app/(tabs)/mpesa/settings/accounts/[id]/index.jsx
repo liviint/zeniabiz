@@ -14,8 +14,10 @@ import {
     View,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-
+import { BodyText, SecondaryText, FormLabel, Input, Card, CustomSwitch } from "../../../../../../src/components/ThemeProvider/components";
 import { mpesaApi } from "../../../../../../src/services/mpesaApi";
+import { useThemeStyles } from "../../../../../../src/hooks/useThemeStyles";
+import PageLoader from "../../../../../../src/components/common/PageLoader";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -32,7 +34,7 @@ const COLORS = {
 export default function EditReceivingAccount() {
     const router = useRouter();
     const { id } = useLocalSearchParams();
-
+    const {globalStyles} = useThemeStyles()
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -210,60 +212,12 @@ export default function EditReceivingAccount() {
     );
 
     if (loading) {
-        return (
-            <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
-                <Text style={styles.loadingText}>Loading account...</Text>
-            </View>
-        );
+        return <PageLoader />
     }
-
-    const InputField = ({
-        label,
-        value,
-        onChangeText,
-        placeholder,
-        keyboardType = "default",
-        helper,
-        autoCapitalize = "none",
-    }) => (
-        <View style={styles.field}>
-            <Text style={styles.label}>{label}</Text>
-            <TextInput
-                style={styles.input}
-                value={value}
-                onChangeText={onChangeText}
-                placeholder={placeholder}
-                placeholderTextColor={COLORS.muted}
-                keyboardType={keyboardType}
-                autoCapitalize={autoCapitalize}
-                autoCorrect={false}
-            />
-            {helper ? <Text style={styles.helper}>{helper}</Text> : null}
-        </View>
-    );
-
-    const ToggleRow = ({ title, description, value, onValueChange }) => (
-        <View style={styles.toggleRow}>
-            <View style={styles.toggleText}>
-                <Text style={styles.toggleTitle}>{title}</Text>
-                <Text style={styles.toggleDescription}>{description}</Text>
-            </View>
-            <Switch
-                value={value}
-                onValueChange={onValueChange}
-                trackColor={{
-                    false: COLORS.border,
-                    true: COLORS.secondary,
-                }}
-                thumbColor={COLORS.surface}
-            />
-        </View>
-    );
 
     return (
         <KeyboardAvoidingView
-            style={styles.container}
+            style={globalStyles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <ScrollView
@@ -272,22 +226,22 @@ export default function EditReceivingAccount() {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title}>Edit Receiving Account</Text>
-                    <Text style={styles.subtitle}>
+                    <BodyText style={globalStyles.title}>Edit Receiving Account</BodyText>
+                    <SecondaryText style={globalStyles.subtitle}>
                         Update your M-Pesa account configuration and preferences.
-                    </Text>
+                    </SecondaryText>
                 </View>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>API Configuration</Text>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>API Configuration</BodyText>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Daraja Credentials</Text>
+                        <FormLabel >Daraja Credentials</FormLabel>
 
                         <View style={styles.readOnlyField}>
-                            <Text style={styles.readOnlyText}>
+                            <BodyText style={styles.readOnlyText}>
                                 {selectedCredential?.name || "Selected credentials"}
-                            </Text>
+                            </BodyText>
                             <Text style={styles.environmentText}>
                                 {selectedCredential?.environment?.toUpperCase() || ""}
                             </Text>
@@ -301,7 +255,7 @@ export default function EditReceivingAccount() {
 
                     {credentials.length > 1 && (
                         <View style={styles.field}>
-                            <Text style={styles.label}>Change Credentials</Text>
+                            <BodyText style={styles.label}>Change Credentials</BodyText>
                             {credentials.map(item => (
                                 <Pressable
                                     key={item.id}
@@ -327,21 +281,26 @@ export default function EditReceivingAccount() {
                             ))}
                         </View>
                     )}
-                </View>
+                </Card>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Account Information</Text>
+                <Card style={styles.section}>
 
-                    <InputField
-                        label="Account Name"
-                        value={name}
-                        onChangeText={setName}
-                        placeholder="e.g. Main Business Till"
-                        autoCapitalize="words"
-                    />
+                    <BodyText style={styles.sectionTitle}>Account Information</BodyText>
+
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel >Account Name</FormLabel>
+                        <Input
+                            placeholder="e.g. Main Business Till"
+                            autoCapitalize="words"
+                            value={name}
+                            onChangeText={(v) => setName(v)}
+                        />
+                    </View>
+
+                    
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Account Type</Text>
+                        <BodyText style={styles.label}>Account Type</BodyText>
                         <View style={styles.typeContainer}>
                             {[
                                 { value: "till", title: "Till Number", description: "Buy Goods" },
@@ -356,13 +315,13 @@ export default function EditReceivingAccount() {
                                     ]}
                                     onPress={() => handleAccountTypeChange(item.value)}
                                 >
-                                    <Text style={[
+                                    <BodyText style={[
                                         styles.typeTitle,
                                         accountType === item.value &&
                                             styles.typeTitleActive,
                                     ]}>
                                         {item.title}
-                                    </Text>
+                                    </BodyText>
                                     <Text style={styles.typeDescription}>
                                         {item.description}
                                     </Text>
@@ -371,65 +330,72 @@ export default function EditReceivingAccount() {
                         </View>
                     </View>
 
-                    <InputField
-                        label="Business Shortcode"
-                        value={shortcode}
-                        onChangeText={setShortcode}
-                        placeholder="Enter business shortcode"
-                        keyboardType="numeric"
-                    />
-
-                    {accountType === "till" ? (
-                        <InputField
-                            label="Till Number"
-                            value={tillNumber}
-                            onChangeText={setTillNumber}
-                            placeholder="Enter Till number"
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel >Business Shortcode</FormLabel>
+                        <Input
+                            placeholder="Enter business shortcode"
+                            value={shortcode}
+                            onChangeText={(v) => setShortcode(v)}
                             keyboardType="numeric"
                         />
+                    </View>
+
+
+                    {accountType === "till" ? (
+                        <View style={globalStyles.formGroup}>
+                            <FormLabel >Till Number</FormLabel>
+                            <Input
+                                placeholder="Enter business shortcode"
+                                value={tillNumber}
+                                onChangeText={(v) => setTillNumber(v)}
+                                keyboardType="numeric"
+                            />
+                        </View>
                     ) : (
-                        <InputField
-                            label="Paybill Account Number"
-                            value={accountNumber}
-                            onChangeText={setAccountNumber}
-                            placeholder="Enter account number"
-                        />
+                        <View style={globalStyles.formGroup}>
+                            <FormLabel >Paybill Account Number</FormLabel>
+                            <Input
+                                placeholder="Enter account number"
+                                value={accountNumber}
+                                onChangeText={(v) => setAccountNumber(v)}
+                                keyboardType="numeric"
+                            />
+                        </View>
                     )}
-                </View>
+                </Card>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>
                         Lipa na M-Pesa Configuration
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.label}>Replace Passkey</Text>
-
-                    <View style={styles.passwordContainer}>
-                        <TextInput
-                            style={styles.passwordInput}
-                            value={passkey}
-                            onChangeText={setPasskey}
-                            placeholder="Leave blank to keep existing passkey"
-                            placeholderTextColor={COLORS.muted}
-                            secureTextEntry={!showPasskey}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                        />
-                        <Pressable onPress={() => setShowPasskey(!showPasskey)}>
-                            <Text style={styles.showPassword}>
-                                {showPasskey ? "Hide" : "Show"}
-                            </Text>
-                        </Pressable>
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel >Replace Consumer Key</FormLabel>
+                        <View style={styles.secretContainer}>
+                            <Input
+                                placeholder="Enter new Consumer Key"
+                                value={passkey}
+                                onChangeText={(v) => setPasskey(v)}
+                                secureTextEntry={!showPasskey}
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                            />
+                            <Pressable onPress={() => setShowPasskey(!showPasskey)}>
+                                <Text style={styles.showPassword}>
+                                    {showPasskey ? "Hide" : "Show"}
+                                </Text>
+                            </Pressable>
+                        </View>
                     </View>
 
                     <Text style={styles.helper}>
                         Your existing passkey is never displayed. Enter a new
                         passkey only if you want to replace it.
                     </Text>
-                </View>
+                </Card>
 
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Account Preferences</Text>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>Account Preferences</BodyText>
 
                     <ToggleRow
                         title="Default Receiving Account"
@@ -446,10 +412,10 @@ export default function EditReceivingAccount() {
                         value={isActive}
                         onValueChange={setIsActive}
                     />
-                </View>
+                </Card>
 
                 <View style={styles.securityNote}>
-                    <Text style={styles.securityTitle}>Security Notice</Text>
+                    <BodyText style={styles.securityTitle}>Security Notice</BodyText>
                     <Text style={styles.securityDescription}>
                         Your passkey is encrypted by the ZeniaBiz backend.
                         It is never returned to the app.
@@ -483,6 +449,19 @@ export default function EditReceivingAccount() {
     );
 }
 
+const ToggleRow = ({ title, description, value, onValueChange }) => (
+    <View style={styles.toggleRow}>
+        <View style={styles.toggleText}>
+            <BodyText style={styles.toggleTitle}>{title}</BodyText>
+            <SecondaryText style={styles.toggleDescription}>{description}</SecondaryText>
+        </View>
+        <CustomSwitch 
+            value={value}
+            onValueChange={onValueChange}
+        />
+    </View>
+);
+
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.background },
     scrollContent: { padding: 20, paddingBottom: 40 },
@@ -490,16 +469,20 @@ const styles = StyleSheet.create({
     title: { fontSize: 23, fontWeight: "700", color: COLORS.text, marginBottom: 8 },
     subtitle: { fontSize: 14, lineHeight: 21, color: COLORS.muted },
     section: {
-        backgroundColor: COLORS.surface,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        padding: 16,
-        marginBottom: 18,
     },
-    sectionTitle: { fontSize: 16, fontWeight: "700", color: COLORS.text, marginBottom: 18 },
-    field: { marginBottom: 18 },
-    label: { fontSize: 14, fontWeight: "600", color: COLORS.text, marginBottom: 8 },
+    sectionTitle: { 
+        fontSize: 16, 
+        fontWeight: "700", 
+        marginBottom: 18 
+    },
+    field: { 
+        marginBottom: 18 
+    },
+    label: { 
+        fontSize: 14, 
+        fontWeight: "600",  
+        marginBottom: 8 
+    },
     input: {
         minHeight: 50,
         borderWidth: 1,
@@ -510,6 +493,12 @@ const styles = StyleSheet.create({
         color: COLORS.text,
         backgroundColor: COLORS.surface,
     },
+    secretContainer: {
+        minHeight: 50,
+        paddingHorizontal: 13,
+        flexDirection: "row",
+        alignItems: "center",
+    },
     helper: { fontSize: 12, lineHeight: 18, color: COLORS.muted, marginTop: 7 },
     readOnlyField: {
         minHeight: 54,
@@ -519,7 +508,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 13,
         justifyContent: "center",
     },
-    readOnlyText: { fontSize: 14, color: COLORS.text, fontWeight: "600" },
+    readOnlyText: { 
+    fontSize: 14, 
+    fontWeight: "600" 
+    },
     environmentText: { fontSize: 11, color: COLORS.secondary, marginTop: 4 },
     credentialOption: {
         padding: 13,
@@ -542,9 +534,18 @@ const styles = StyleSheet.create({
         borderRadius: 10,
     },
     typeOptionActive: { borderColor: COLORS.secondary, backgroundColor: "#EAF4F3" },
-    typeTitle: { fontSize: 14, fontWeight: "700", color: COLORS.text, marginBottom: 5 },
-    typeTitleActive: { color: COLORS.secondary },
-    typeDescription: { fontSize: 12, color: COLORS.muted },
+    typeTitle: { 
+        fontSize: 14, 
+        fontWeight: "700",  
+        marginBottom: 5 
+    },
+    typeTitleActive: { 
+        color: COLORS.secondary 
+    },
+    typeDescription: { 
+        fontSize: 12, 
+        color: COLORS.muted 
+    },
     passwordContainer: {
         minHeight: 50,
         borderWidth: 1,
@@ -558,8 +559,12 @@ const styles = StyleSheet.create({
     showPassword: { color: COLORS.secondary, fontSize: 13, fontWeight: "600", paddingLeft: 10 },
     toggleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 8 },
     toggleText: { flex: 1, paddingRight: 15 },
-    toggleTitle: { fontSize: 14, fontWeight: "600", color: COLORS.text, marginBottom: 4 },
-    toggleDescription: { fontSize: 12, lineHeight: 18, color: COLORS.muted },
+    toggleTitle: { 
+        fontSize: 14, 
+        fontWeight: "600",  
+        marginBottom: 4 
+    },
+    toggleDescription: { fontSize: 12, lineHeight: 18 },
     toggleDivider: { height: 1, backgroundColor: COLORS.border, marginVertical: 12 },
     securityNote: { padding: 15, borderRadius: 10, backgroundColor: COLORS.accent, marginBottom: 20 },
     securityTitle: { fontSize: 14, fontWeight: "700", color: COLORS.text, marginBottom: 6 },
