@@ -1,5 +1,6 @@
 import styled from "styled-components/native";
 import { Picker } from "@react-native-picker/picker";
+import { Switch } from "react-native";
 
 export const BodyText = styled.Text`
     font-family: ${props => props.theme.fonts.body};
@@ -61,3 +62,13 @@ export const FormLabel = styled(BodyText)`
   font-weight: 600; 
   fontSize: 16;
 `
+
+export const CustomSwitch = styled(Switch).attrs(({ theme }) => ({
+    trackColor: {
+        false: theme.colors.border,
+        true: theme.colors.secondary,
+    },
+    thumbColor: theme.colors.secondary,
+    ios_backgroundColor: theme.colors.border,
+}))`
+`;

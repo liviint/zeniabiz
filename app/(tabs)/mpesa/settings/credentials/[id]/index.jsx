@@ -20,6 +20,9 @@ import {
 } from "expo-router";
 
 import { mpesaApi } from "../../../../../../src/services/mpesaApi";
+import { useThemeStyles } from "../../../../../../src/hooks/useThemeStyles";
+import { BodyText, SecondaryText, Card ,Input, FormLabel, CustomSwitch} from "../../../../../../src/components/ThemeProvider/components";
+import PageLoader from "../../../../../../src/components/common/PageLoader";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -36,7 +39,7 @@ const COLORS = {
 export default function EditDarajaCredentials() {
     const router = useRouter();
     const { id } = useLocalSearchParams();
-
+    const {globalStyles} = useThemeStyles()
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -162,70 +165,14 @@ export default function EditDarajaCredentials() {
         }
     };
 
-    const InputField = ({
-        label,
-        value,
-        onChangeText,
-        placeholder,
-        secureTextEntry = false,
-        autoCapitalize = "none",
-        helper,
-        keyboardType = "default",
-    }) => (
-        <View style={styles.field}>
-            <Text style={styles.label}>{label}</Text>
-
-            <TextInput
-                style={styles.input}
-                value={value}
-                onChangeText={onChangeText}
-                placeholder={placeholder}
-                placeholderTextColor={COLORS.muted}
-                secureTextEntry={secureTextEntry}
-                autoCapitalize={autoCapitalize}
-                autoCorrect={false}
-                keyboardType={keyboardType}
-            />
-
-            {helper ? (
-                <Text style={styles.helper}>{helper}</Text>
-            ) : null}
-        </View>
-    );
-
-    const ToggleRow = ({ title, description, value, onValueChange }) => (
-        <View style={styles.toggleRow}>
-            <View style={styles.toggleText}>
-                <Text style={styles.toggleTitle}>{title}</Text>
-                <Text style={styles.toggleDescription}>{description}</Text>
-            </View>
-
-            <Switch
-                value={value}
-                onValueChange={onValueChange}
-                trackColor={{
-                    false: COLORS.border,
-                    true: COLORS.secondary,
-                }}
-                thumbColor={COLORS.surface}
-            />
-        </View>
-    );
 
     if (loading) {
-        return (
-            <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
-                <Text style={styles.loadingText}>
-                    Loading Daraja credentials...
-                </Text>
-            </View>
-        );
+        return <PageLoader />
     }
 
     return (
         <KeyboardAvoidingView
-            style={styles.container}
+            style={globalStyles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <ScrollView
@@ -234,32 +181,33 @@ export default function EditDarajaCredentials() {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title}>
+                    <BodyText style={globalStyles.title}>
                         Edit Daraja Credentials
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.subtitle}>
+                    <SecondaryText style={globalStyles.subtitle}>
                         Update the API credentials used to connect ZeniaBiz
                         to Safaricom Daraja.
-                    </Text>
+                    </SecondaryText>
                 </View>
 
                 {/* Application information */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>
                         Application Information
-                    </Text>
+                    </BodyText>
 
-                    <InputField
-                        label="Application Name"
-                        value={name}
-                        onChangeText={setName}
-                        placeholder="e.g. ZeniaBiz Test"
-                        autoCapitalize="words"
-                    />
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel >Title</FormLabel>
+                        <Input
+                            placeholder="e.g. Rent, Marketing"
+                            value={name}
+                            onChangeText={(v) => setName(v)}
+                        />
+                    </View>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Environment</Text>
+                        <BodyText style={styles.label}>Environment</BodyText>
 
                         <View style={styles.environmentContainer}>
                             <Pressable
@@ -270,7 +218,7 @@ export default function EditDarajaCredentials() {
                                 ]}
                                 onPress={() => setEnvironment("sandbox")}
                             >
-                                <Text
+                                <BodyText
                                     style={[
                                         styles.environmentTitle,
                                         environment === "sandbox" &&
@@ -278,11 +226,11 @@ export default function EditDarajaCredentials() {
                                     ]}
                                 >
                                     Sandbox
-                                </Text>
+                                </BodyText>
 
-                                <Text style={styles.environmentDescription}>
+                                <SecondaryText style={styles.environmentDescription}>
                                     Testing environment
-                                </Text>
+                                </SecondaryText>
                             </Pressable>
 
                             <Pressable
@@ -293,7 +241,7 @@ export default function EditDarajaCredentials() {
                                 ]}
                                 onPress={() => setEnvironment("production")}
                             >
-                                <Text
+                                <BodyText
                                     style={[
                                         styles.environmentTitle,
                                         environment === "production" &&
@@ -301,11 +249,11 @@ export default function EditDarajaCredentials() {
                                     ]}
                                 >
                                     Production
-                                </Text>
+                                </BodyText>
 
-                                <Text style={styles.environmentDescription}>
+                                <SecondaryText style={styles.environmentDescription}>
                                     Live transactions
-                                </Text>
+                                </SecondaryText>
                             </Pressable>
                         </View>
 
@@ -323,66 +271,54 @@ export default function EditDarajaCredentials() {
                             </View>
                         )}
                     </View>
-                </View>
+                </Card>
 
                 {/* API credentials */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                    <BodyText style={styles.sectionTitle}>
                         API Credentials
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.sectionDescription}>
+                    <SecondaryText style={styles.sectionDescription}>
                         Your existing credentials are not displayed for
                         security reasons. Leave both fields blank to retain
                         your current credentials.
-                    </Text>
+                    </SecondaryText>
 
-                    <View style={styles.field}>
-                        <Text style={styles.label}>
-                            Replace Consumer Key
-                        </Text>
-
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel >Replace Consumer Key</FormLabel>
                         <View style={styles.secretContainer}>
-                            <TextInput
-                                style={styles.secretInput}
-                                value={consumerKey}
-                                onChangeText={setConsumerKey}
+                            <Input
                                 placeholder="Enter new Consumer Key"
-                                placeholderTextColor={COLORS.muted}
+                                value={consumerKey}
+                                onChangeText={(v) => setConsumerKey(v)}
                                 secureTextEntry={!showConsumerKey}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                             />
-
                             <Pressable
-                                onPress={() =>
-                                    setShowConsumerKey(!showConsumerKey)
-                                }
-                            >
-                                <Text style={styles.showPassword}>
-                                    {showConsumerKey ? "Hide" : "Show"}
-                                </Text>
-                            </Pressable>
+                                    onPress={() =>
+                                        setShowConsumerKey(!showConsumerKey)
+                                    }
+                                >
+                                    <Text style={styles.showPassword}>
+                                        {showConsumerKey ? "Hide" : "Show"}
+                                    </Text>
+                                </Pressable>
                         </View>
                     </View>
 
-                    <View style={styles.field}>
-                        <Text style={styles.label}>
-                            Replace Consumer Secret
-                        </Text>
-
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel >Replace Consumer Secret</FormLabel>
                         <View style={styles.secretContainer}>
-                            <TextInput
-                                style={styles.secretInput}
-                                value={consumerSecret}
-                                onChangeText={setConsumerSecret}
+                            <Input
                                 placeholder="Enter new Consumer Secret"
-                                placeholderTextColor={COLORS.muted}
+                                value={consumerSecret}
+                                onChangeText={(v) => setConsumerSecret(v)}
                                 secureTextEntry={!showConsumerSecret}
                                 autoCapitalize="none"
                                 autoCorrect={false}
                             />
-
                             <Pressable
                                 onPress={() =>
                                     setShowConsumerSecret(!showConsumerSecret)
@@ -394,13 +330,14 @@ export default function EditDarajaCredentials() {
                             </Pressable>
                         </View>
                     </View>
+
                 </View>
 
                 {/* Status */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                    <BodyText style={styles.sectionTitle}>
                         Application Status
-                    </Text>
+                    </BodyText>
 
                     <ToggleRow
                         title="Active Credentials"
@@ -451,6 +388,19 @@ export default function EditDarajaCredentials() {
     );
 }
 
+const ToggleRow = ({ title, description, value, onValueChange }) => (
+        <View style={styles.toggleRow}>
+            <View style={styles.toggleText}>
+                <BodyText style={styles.toggleTitle}>{title}</BodyText>
+                <SecondaryText style={styles.toggleDescription}>{description}</SecondaryText>
+            </View>
+            <CustomSwitch 
+                value={value}
+                onValueChange={onValueChange}
+            />
+        </View>
+    );
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
@@ -475,17 +425,11 @@ const styles = StyleSheet.create({
         color: COLORS.muted,
     },
     section: {
-        backgroundColor: COLORS.surface,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        padding: 16,
         marginBottom: 18,
     },
     sectionTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: COLORS.text,
         marginBottom: 16,
     },
     sectionDescription: {
@@ -501,7 +445,6 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 14,
         fontWeight: "600",
-        color: COLORS.text,
         marginBottom: 8,
     },
     input: {
@@ -538,7 +481,6 @@ const styles = StyleSheet.create({
     environmentTitle: {
         fontSize: 14,
         fontWeight: "700",
-        color: COLORS.text,
         marginBottom: 5,
     },
     environmentTitleActive: {
@@ -567,9 +509,6 @@ const styles = StyleSheet.create({
     },
     secretContainer: {
         minHeight: 50,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 9,
         paddingHorizontal: 13,
         flexDirection: "row",
         alignItems: "center",
@@ -599,13 +538,11 @@ const styles = StyleSheet.create({
     toggleTitle: {
         fontSize: 14,
         fontWeight: "600",
-        color: COLORS.text,
         marginBottom: 4,
     },
     toggleDescription: {
         fontSize: 12,
         lineHeight: 18,
-        color: COLORS.muted,
     },
     securityNote: {
         padding: 15,
