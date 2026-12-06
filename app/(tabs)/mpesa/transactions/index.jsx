@@ -21,6 +21,7 @@ import { mpesaApi } from "../../../../src/services/mpesaApi";
 import { StatCard } from "../../../../src/components/common/StatCard";
 import PageLoader from "../../../../src/components/common/PageLoader";
 import { dateFormat } from "../../../../utils/dateFormat";
+import SearchInput from "../../../../src/components/common/SearchInput";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -293,15 +294,10 @@ export default function MpesaTransactionsScreen() {
 
                         {/* Search */}
                         <View style={styles.searchContainer}>
-                            <TextInput
-                                style={styles.searchInput}
+                            <SearchInput 
+                                search={search}
+                                setSearch={setSearch}
                                 placeholder="Search phone or transaction ID..."
-                                placeholderTextColor={COLORS.muted}
-                                value={search}
-                                onChangeText={setSearch}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                                clearButtonMode="while-editing"
                             />
                         </View>
 
@@ -336,6 +332,7 @@ export default function MpesaTransactionsScreen() {
                                             setStatusFilter(option.value)
                                         }
                                         style={[
+                                            globalStyles.secondaryBtn,
                                             styles.filterChip,
                                             selected && styles.activeFilterChip,
                                         ]}
@@ -469,17 +466,6 @@ const styles = StyleSheet.create({
         marginBottom: 18,
     },
 
-    searchInput: {
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 12,
-        paddingHorizontal: 15,
-        paddingVertical: 13,
-        fontSize: 13,
-        color: COLORS.text,
-    },
-
     filterHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
@@ -509,8 +495,6 @@ const styles = StyleSheet.create({
         paddingVertical: 9,
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: COLORS.border,
-        backgroundColor: COLORS.surface,
     },
 
     activeFilterChip: {
@@ -520,7 +504,6 @@ const styles = StyleSheet.create({
 
     filterText: {
         fontSize: 11,
-        color: COLORS.text,
         fontWeight: "600",
     },
 
@@ -557,7 +540,6 @@ const styles = StyleSheet.create({
     phone: {
         fontWeight: "700",
         fontSize: 14,
-        color: COLORS.text,
     },
 
     date: {
@@ -591,7 +573,6 @@ const styles = StyleSheet.create({
     amount: {
         fontWeight: "700",
         fontSize: 14,
-        color: COLORS.text,
     },
 
     viewDetails: {
@@ -610,7 +591,6 @@ const styles = StyleSheet.create({
     emptyTitle: {
         fontSize: 15,
         fontWeight: "700",
-        color: COLORS.text,
         marginBottom: 7,
     },
 

@@ -15,9 +15,11 @@ import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 import {
     BodyText,
     Card,
+    SecondaryText
 } from "../../../../../src/components/ThemeProvider/components";
 
 import { mpesaApi } from "../../../../../src/services/mpesaApi";
+import PageLoader from "../../../../../src/components/common/PageLoader";
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -89,9 +91,9 @@ function getStatusColor(status) {
 function DetailItem({ label, value }) {
     return (
         <View style={styles.detailItem}>
-            <BodyText style={styles.detailLabel}>
+            <SecondaryText style={styles.detailLabel}>
                 {label}
-            </BodyText>
+            </SecondaryText>
 
             <BodyText style={styles.detailValue}>
                 {value === null || value === undefined || value === ""
@@ -196,23 +198,12 @@ export default function MpesaTransactionDetailsScreen() {
     };
 
     if (loading) {
-        return (
-            <View style={styles.centerContainer}>
-                <ActivityIndicator
-                    size="large"
-                    color={COLORS.primary}
-                />
-
-                <BodyText style={styles.loadingText}>
-                    Loading transaction details...
-                </BodyText>
-            </View>
-        );
+        return <PageLoader />
     }
 
     if (error && !transaction) {
         return (
-            <View style={styles.centerContainer}>
+            <View style={{...globalStyles.container,...styles.centerContainer}}>
                 <BodyText style={styles.errorText}>
                     {error}
                 </BodyText>
@@ -247,7 +238,7 @@ export default function MpesaTransactionDetailsScreen() {
     const isPending = PENDING_STATUSES.includes(status);
 
     return (
-        <View style={styles.container}>
+        <View style={globalStyles.container}>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
@@ -326,9 +317,9 @@ export default function MpesaTransactionDetailsScreen() {
                             {formatAmount(transaction.amount)}
                         </BodyText>
 
-                        <BodyText style={styles.phoneNumber}>
+                        <SecondaryText style={styles.phoneNumber}>
                             {transaction.phone_number || "—"}
-                        </BodyText>
+                        </SecondaryText>
                     </View>
 
                     <View
@@ -496,7 +487,6 @@ const styles = StyleSheet.create({
 
     centerContainer: {
         flex: 1,
-        backgroundColor: COLORS.background,
         justifyContent: "center",
         alignItems: "center",
         padding: 24,
@@ -594,18 +584,15 @@ const styles = StyleSheet.create({
 
     summaryLabel: {
         fontSize: 12,
-        color: COLORS.muted,
     },
 
     amount: {
         fontSize: 25,
         fontWeight: "700",
-        color: COLORS.text,
         marginVertical: 6,
     },
 
     phoneNumber: {
-        color: COLORS.muted,
         fontSize: 13,
     },
 
@@ -637,7 +624,6 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 15,
         fontWeight: "700",
-        color: COLORS.text,
         marginBottom: 12,
     },
 
@@ -653,13 +639,11 @@ const styles = StyleSheet.create({
 
     detailLabel: {
         flex: 1,
-        color: COLORS.muted,
         fontSize: 12,
     },
 
     detailValue: {
         flex: 1,
-        color: COLORS.text,
         fontSize: 12,
         fontWeight: "500",
         textAlign: "right",
