@@ -266,11 +266,11 @@ export default function MpesaTransactionDetailsScreen() {
                 {/* Header Actions */}
                 <View style={styles.actions}>
                     <Pressable
-                        style={styles.secondaryButton}
+                        style={globalStyles.primaryBtn}
                         onPress={handleRefresh}
                         disabled={refreshing}
                     >
-                        <BodyText style={styles.secondaryButtonText}>
+                        <BodyText style={globalStyles.primaryBtnText}>
                             {refreshing ? "Refreshing..." : "Refresh"}
                         </BodyText>
                     </Pressable>
