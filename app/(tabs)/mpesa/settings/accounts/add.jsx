@@ -15,9 +15,10 @@ import {
     View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { BodyText, SecondaryText } from "../../../../../src/components/ThemeProvider/components";
+import { BodyText, CustomSwitch, SecondaryText, Card, Input,FormLabel } from "../../../../../src/components/ThemeProvider/components";
 import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../../../src/services/mpesaApi";
+import PageLoader from "../../../../../src/components/common/PageLoader"
 
 const COLORS = {
     primary: "#FF6B6B",
@@ -202,66 +203,8 @@ export default function AddReceivingAccount() {
         }
     };
 
-    const InputField = ({
-        label,
-        value,
-        onChangeText,
-        placeholder,
-        keyboardType = "default",
-        secureTextEntry = false,
-        autoCapitalize = "none",
-        helper,
-    }) => (
-        <View style={styles.field}>
-            <Text style={styles.label}>{label}</Text>
+    if (loadingCredentials) return <PageLoader />
 
-            <TextInput
-                style={styles.input}
-                value={value}
-                onChangeText={onChangeText}
-                placeholder={placeholder}
-                placeholderTextColor={COLORS.muted}
-                keyboardType={keyboardType}
-                secureTextEntry={secureTextEntry}
-                autoCapitalize={autoCapitalize}
-                autoCorrect={false}
-            />
-
-            {helper ? (
-                <Text style={styles.helper}>{helper}</Text>
-            ) : null}
-        </View>
-    );
-
-    const ToggleRow = ({ title, description, value, onValueChange }) => (
-        <View style={styles.toggleRow}>
-            <View style={styles.toggleText}>
-                <Text style={styles.toggleTitle}>{title}</Text>
-                <Text style={styles.toggleDescription}>{description}</Text>
-            </View>
-
-            <Switch
-                value={value}
-                onValueChange={onValueChange}
-                trackColor={{
-                    false: COLORS.border,
-                    true: COLORS.secondary,
-                }}
-                thumbColor={COLORS.surface}
-            />
-        </View>
-    );
-
-    if (loadingCredentials) {
-        return (
-            <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
-                <Text style={styles.loadingText}>
-                    Loading Daraja credentials...
-                </Text>
-            </View>
-        );
-    }
 
     if (credentials.length === 0) {
         return (
@@ -298,7 +241,7 @@ export default function AddReceivingAccount() {
 
     return (
         <KeyboardAvoidingView
-            style={styles.container}
+            style={globalStyles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <ScrollView
@@ -307,37 +250,35 @@ export default function AddReceivingAccount() {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title}>Add Receiving Account</Text>
-                    <Text style={styles.subtitle}>
+                    <BodyText style={globalStyles.title}>Add Receiving Account</BodyText>
+                    <SecondaryText style={globalStyles.subtitle}>
                         Configure the Till or Paybill account that will receive
                         M-Pesa payments through ZeniaBiz.
-                    </Text>
+                    </SecondaryText>
                 </View>
 
                 {/* Daraja credentials */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>
                         API Configuration
-                    </Text>
+                    </BodyText>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>
-                            Daraja API Credentials *
-                        </Text>
+                        <FormLabel>Daraja API Credentials *</FormLabel>
 
                         <Pressable
                             style={styles.selectInput}
                             onPress={() => setCredentialModalVisible(true)}
                         >
                             <View>
-                                <Text style={[
+                                <BodyText style={[
                                     styles.selectText,
                                     !selectedCredential && styles.placeholder,
                                 ]}>
                                     {selectedCredential
                                         ? selectedCredential.name
                                         : "Select credentials"}
-                                </Text>
+                                </BodyText>
 
                                 {selectedCredential && (
                                     <Text style={styles.selectSubtext}>
@@ -354,24 +295,26 @@ export default function AddReceivingAccount() {
                             this receiving account.
                         </Text>
                     </View>
-                </View>
+                </Card>
 
                 {/* Account information */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>
                         Account Information
-                    </Text>
-
-                    <InputField
-                        label="Account Name *"
-                        value={name}
-                        onChangeText={setName}
-                        placeholder="e.g. Main Business Till"
-                        autoCapitalize="words"
-                    />
+                    </BodyText>
+                    
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel>Account Name *</FormLabel>
+                        <Input
+                            value={name}
+                            onChangeText={setName}
+                            placeholder="e.g. Main Business Till"
+                            autoCapitalize="words"
+                        />
+                    </View>
 
                     <View style={styles.field}>
-                        <Text style={styles.label}>Account Type *</Text>
+                        <FormLabel>Account Type *</FormLabel>
 
                         <View style={styles.typeContainer}>
                             <Pressable
@@ -425,46 +368,53 @@ export default function AddReceivingAccount() {
                             </Pressable>
                         </View>
                     </View>
-
-                    <InputField
-                        label="Business Shortcode *"
-                        value={shortcode}
-                        onChangeText={setShortcode}
-                        placeholder="e.g. 174379"
-                        keyboardType="numeric"
-                        helper="The shortcode configured in your Daraja application."
-                    />
-
-                    {accountType === "till" ? (
-                        <InputField
-                            label="Till Number *"
-                            value={tillNumber}
-                            onChangeText={setTillNumber}
-                            placeholder="Enter your Buy Goods Till number"
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel>Business Shortcode *</FormLabel>
+                        <Input
+                            value={shortcode}
+                            onChangeText={setShortcode}
+                            placeholder="e.g. 174379"
                             keyboardType="numeric"
+                            helper="The shortcode configured in your Daraja application."
                         />
-                    ) : (
-                        <InputField
-                            label="Paybill Account Number *"
-                            value={accountNumber}
-                            onChangeText={setAccountNumber}
-                            placeholder="Enter your Paybill account number"
-                            helper="The account number used for this business."
-                        />
-                    )}
-                </View>
+                    </View>
+                    
+                    {accountType === "till" ? 
+                        <View style={globalStyles.formGroup}>
+                            <FormLabel>Till Number *</FormLabel>
+                            <Input
+                                value={tillNumber}
+                                onChangeText={setTillNumber}
+                                placeholder="Enter your Buy Goods Till number"
+                                keyboardType="numeric"
+                            />
+                        </View>
+                    
+                    : 
+                        <View style={globalStyles.formGroup}>
+                            <FormLabel>Paybill Account Number *</FormLabel>
+                            <Input
+                                value={accountNumber}
+                                onChangeText={setAccountNumber}
+                                placeholder="Enter your Paybill account number"
+                                helper="The account number used for this business."
+                            />
+                        </View>
+                        
+                    }
+                </Card>
 
                 {/* Passkey */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>
                         Lipa na M-Pesa Configuration
-                    </Text>
+                    </BodyText>
 
-                    <View style={styles.field}>
-                        <Text style={styles.label}>Passkey *</Text>
+                    <View style={globalStyles.formGroup}>
+                        <FormLabel>Passkey *</FormLabel>
 
                         <View style={styles.passwordContainer}>
-                            <TextInput
+                            <Input
                                 style={styles.passwordInput}
                                 value={passkey}
                                 onChangeText={setPasskey}
@@ -489,13 +439,13 @@ export default function AddReceivingAccount() {
                             by ZeniaBiz. It will not be displayed after saving.
                         </Text>
                     </View>
-                </View>
+                </Card>
 
                 {/* Preferences */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                <Card style={styles.section}>
+                    <BodyText style={styles.sectionTitle}>
                         Account Preferences
-                    </Text>
+                    </BodyText>
 
                     <ToggleRow
                         title="Default Receiving Account"
@@ -512,7 +462,7 @@ export default function AddReceivingAccount() {
                         value={isActive}
                         onValueChange={setIsActive}
                     />
-                </View>
+                </Card>
 
                 <View style={styles.securityNote}>
                     <Text style={styles.securityTitle}>
@@ -612,13 +562,26 @@ export default function AddReceivingAccount() {
     );
 }
 
+const ToggleRow = ({ title, description, value, onValueChange }) => (
+        <View style={styles.toggleRow}>
+            <View style={styles.toggleText}>
+                <BodyText style={styles.toggleTitle}>{title}</BodyText>
+                <SecondaryText style={styles.toggleDescription}>{description}</SecondaryText>
+            </View>
+
+            <CustomSwitch
+                value={value}
+                onValueChange={onValueChange}
+            />
+        </View>
+    );
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: COLORS.background,
     },
     scrollContent: {
-        padding: 20,
         paddingBottom: 40,
     },
     header: {
@@ -636,17 +599,14 @@ const styles = StyleSheet.create({
         color: COLORS.muted,
     },
     section: {
-        backgroundColor: COLORS.surface,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: COLORS.border,
         padding: 16,
         marginBottom: 18,
     },
     sectionTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: COLORS.text,
         marginBottom: 18,
     },
     field: {
@@ -686,7 +646,6 @@ const styles = StyleSheet.create({
     },
     selectText: {
         fontSize: 14,
-        color: COLORS.text,
         fontWeight: "500",
     },
     placeholder: {
@@ -735,19 +694,10 @@ const styles = StyleSheet.create({
     },
     passwordContainer: {
         minHeight: 50,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 9,
-        paddingHorizontal: 13,
         flexDirection: "row",
         alignItems: "center",
     },
-    passwordInput: {
-        flex: 1,
-        fontSize: 14,
-        color: COLORS.text,
-        paddingVertical: 12,
-    },
+    
     showPassword: {
         color: COLORS.secondary,
         fontSize: 13,
@@ -767,13 +717,11 @@ const styles = StyleSheet.create({
     toggleTitle: {
         fontSize: 14,
         fontWeight: "600",
-        color: COLORS.text,
         marginBottom: 4,
     },
     toggleDescription: {
         fontSize: 12,
         lineHeight: 18,
-        color: COLORS.muted,
     },
     toggleDivider: {
         height: 1,
