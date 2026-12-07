@@ -14,7 +14,8 @@ import {
     View,
 } from "react-native";
 import { useRouter } from "expo-router";
-
+import { BodyText, SecondaryText, FormLabel , Input, Card, CustomSwitch} from "../../../../../src/components/ThemeProvider/components";
+import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../../../src/services/mpesaApi";
 
 const COLORS = {
@@ -31,7 +32,7 @@ const COLORS = {
 
 export default function AddDarajaCredentialsScreen() {
     const router = useRouter();
-
+    const { globalStyles } = useThemeStyles()
     const [name, setName] = useState("");
     const [consumerKey, setConsumerKey] = useState("");
     const [consumerSecret, setConsumerSecret] = useState("");
@@ -147,22 +148,17 @@ export default function AddDarajaCredentialsScreen() {
         onToggleVisibility,
         autoCapitalize = "none",
     }) => (
-        <View style={styles.field}>
-            <Text style={styles.label}>{label}</Text>
-
-            <View style={styles.inputWrapper}>
-                <TextInput
-                    style={styles.input}
-                    value={value}
-                    onChangeText={onChangeText}
+        <View style={{...globalStyles.formGroup}}>
+            <FormLabel>{label}</FormLabel>
+            <View style={{...styles.inputWrapper}}>
+                <Input
                     placeholder={placeholder}
-                    placeholderTextColor="#999999"
+                    value={value}
+                    onChangeText={(v) => onChangeText(v)}
                     secureTextEntry={secureTextEntry && !showValue}
-                    autoCapitalize={autoCapitalize}
+                    autoCapitalize="none"
                     autoCorrect={false}
-                    editable={!submitting}
                 />
-
                 {secureTextEntry && (
                     <Pressable
                         onPress={onToggleVisibility}
@@ -174,12 +170,13 @@ export default function AddDarajaCredentialsScreen() {
                     </Pressable>
                 )}
             </View>
+            
         </View>
     );
 
     return (
         <KeyboardAvoidingView
-            style={styles.container}
+            style={globalStyles.container}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
             <ScrollView
@@ -187,33 +184,26 @@ export default function AddDarajaCredentialsScreen() {
                 keyboardShouldPersistTaps="handled"
             >
                 <View style={styles.header}>
-                    <Pressable
-                        onPress={() => router.back()}
-                        disabled={submitting}
-                    >
-                        <Text style={styles.backText}>‹ Back</Text>
-                    </Pressable>
-
-                    <Text style={styles.title}>
+                    <BodyText style={globalStyles.title}>
                         Add Daraja Credentials
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.subtitle}>
+                    <SecondaryText style={globalStyles.subtitle}>
                         Connect your Safaricom Daraja application to ZeniaBiz
                         to enable M-Pesa STK Push.
-                    </Text>
+                    </SecondaryText>
                 </View>
 
                 {/* Application information */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                    <BodyText style={styles.sectionTitle}>
                         Application details
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.sectionDescription}>
+                    <SecondaryText style={styles.sectionDescription}>
                         Give these credentials a recognizable name so you
                         can identify them later.
-                    </Text>
+                    </SecondaryText>
 
                     {renderInput({
                         label: "Configuration name",
@@ -226,14 +216,14 @@ export default function AddDarajaCredentialsScreen() {
 
                 {/* Environment */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                    <BodyText style={styles.sectionTitle}>
                         Environment
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.sectionDescription}>
+                    <SecondaryText style={styles.sectionDescription}>
                         Choose the Daraja environment associated with
                         these credentials.
-                    </Text>
+                    </SecondaryText>
 
                     <View style={styles.environmentContainer}>
                         <Pressable
@@ -245,7 +235,7 @@ export default function AddDarajaCredentialsScreen() {
                             onPress={() => setEnvironment("sandbox")}
                             disabled={submitting}
                         >
-                            <Text
+                            <BodyText
                                 style={[
                                     styles.environmentTitle,
                                     environment === "sandbox" &&
@@ -253,9 +243,9 @@ export default function AddDarajaCredentialsScreen() {
                                 ]}
                             >
                                 Sandbox
-                            </Text>
+                            </BodyText>
 
-                            <Text
+                            <BodyText
                                 style={[
                                     styles.environmentDescription,
                                     environment === "sandbox" &&
@@ -263,7 +253,7 @@ export default function AddDarajaCredentialsScreen() {
                                 ]}
                             >
                                 For testing
-                            </Text>
+                            </BodyText>
                         </Pressable>
 
                         <Pressable
@@ -275,7 +265,7 @@ export default function AddDarajaCredentialsScreen() {
                             onPress={() => setEnvironment("production")}
                             disabled={submitting}
                         >
-                            <Text
+                            <BodyText
                                 style={[
                                     styles.environmentTitle,
                                     environment === "production" &&
@@ -283,9 +273,9 @@ export default function AddDarajaCredentialsScreen() {
                                 ]}
                             >
                                 Production
-                            </Text>
+                            </BodyText>
 
-                            <Text
+                            <SecondaryText
                                 style={[
                                     styles.environmentDescription,
                                     environment === "production" &&
@@ -293,7 +283,7 @@ export default function AddDarajaCredentialsScreen() {
                                 ]}
                             >
                                 Real payments
-                            </Text>
+                            </SecondaryText>
                         </Pressable>
                     </View>
 
@@ -311,14 +301,14 @@ export default function AddDarajaCredentialsScreen() {
 
                 {/* API credentials */}
                 <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>
+                    <BodyText style={styles.sectionTitle}>
                         API credentials
-                    </Text>
+                    </BodyText>
 
-                    <Text style={styles.sectionDescription}>
+                    <SecondaryText style={styles.sectionDescription}>
                         Copy these values from your Safaricom Daraja
                         application dashboard.
-                    </Text>
+                    </SecondaryText>
 
                     {renderInput({
                         label: "Consumer Key",
@@ -344,29 +334,24 @@ export default function AddDarajaCredentialsScreen() {
                 </View>
 
                 {/* Activation */}
-                <View style={styles.activationCard}>
+                <Card style={styles.activationCard}>
                     <View style={styles.activationTextContainer}>
-                        <Text style={styles.activationTitle}>
+                        <BodyText style={styles.activationTitle}>
                             Activate credentials
-                        </Text>
+                        </BodyText>
 
-                        <Text style={styles.activationDescription}>
+                        <SecondaryText style={styles.activationDescription}>
                             Allow this configuration to be used when
                             processing M-Pesa requests.
-                        </Text>
+                        </SecondaryText>
                     </View>
 
-                    <Switch
+                    <CustomSwitch
                         value={isActive}
                         onValueChange={setIsActive}
-                        trackColor={{
-                            false: COLORS.border,
-                            true: COLORS.secondary,
-                        }}
-                        thumbColor="#FFFFFF"
                         disabled={submitting}
                     />
-                </View>
+                </Card>
 
                 {/* Security notice */}
                 <View style={styles.securityBox}>
@@ -425,7 +410,6 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 24,
         fontWeight: "700",
-        color: COLORS.text,
     },
     subtitle: {
         fontSize: 13,
@@ -439,11 +423,9 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 16,
         fontWeight: "700",
-        color: COLORS.text,
     },
     sectionDescription: {
         fontSize: 12,
-        color: COLORS.muted,
         lineHeight: 19,
         marginTop: 5,
         marginBottom: 16,
@@ -461,11 +443,6 @@ const styles = StyleSheet.create({
         minHeight: 52,
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: COLORS.surface,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        borderRadius: 10,
-        paddingHorizontal: 13,
     },
     input: {
         flex: 1,
@@ -488,26 +465,23 @@ const styles = StyleSheet.create({
     },
     environmentOption: {
         flex: 1,
-        backgroundColor: COLORS.surface,
+        padding: 14,
         borderWidth: 1,
         borderColor: COLORS.border,
         borderRadius: 10,
-        padding: 14,
     },
     selectedEnvironment: {
         borderColor: COLORS.secondary,
-        borderWidth: 2,
-        backgroundColor: "#EAF5F4",
+        backgroundColor: "#EAF4F3",
     },
     environmentTitle: {
-        color: COLORS.text,
         fontSize: 14,
         fontWeight: "700",
+        marginBottom: 5,
     },
     environmentDescription: {
-        color: COLORS.muted,
         fontSize: 11,
-        marginTop: 5,
+        color: COLORS.muted,
     },
     selectedEnvironmentText: {
         color: COLORS.secondary,
@@ -524,10 +498,8 @@ const styles = StyleSheet.create({
         lineHeight: 18,
     },
     activationCard: {
-        backgroundColor: COLORS.surface,
         borderRadius: 12,
         borderWidth: 1,
-        borderColor: COLORS.border,
         padding: 15,
         flexDirection: "row",
         alignItems: "center",
@@ -538,7 +510,6 @@ const styles = StyleSheet.create({
         paddingRight: 12,
     },
     activationTitle: {
-        color: COLORS.text,
         fontSize: 14,
         fontWeight: "700",
     },

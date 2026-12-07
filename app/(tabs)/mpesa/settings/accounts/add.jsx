@@ -15,7 +15,8 @@ import {
     View,
 } from "react-native";
 import { useRouter } from "expo-router";
-
+import { BodyText, SecondaryText } from "../../../../../src/components/ThemeProvider/components";
+import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../../../src/services/mpesaApi";
 
 const COLORS = {
@@ -32,7 +33,7 @@ const COLORS = {
 
 export default function AddReceivingAccount() {
     const router = useRouter();
-
+    const { globalStyles } = useThemeStyles()
     const [credentials, setCredentials] = useState([]);
     const [loadingCredentials, setLoadingCredentials] = useState(true);
     const [saving, setSaving] = useState(false);

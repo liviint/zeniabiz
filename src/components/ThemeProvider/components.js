@@ -63,12 +63,13 @@ export const FormLabel = styled(BodyText)`
   fontSize: 16;
 `
 
-export const CustomSwitch = styled(Switch).attrs(({ theme }) => ({
+export const CustomSwitch = styled(Switch).attrs(({ theme, value }) => ({
     trackColor: {
         false: theme.colors.border,
         true: theme.colors.secondary,
     },
-    thumbColor: theme.colors.secondary,
+    thumbColor: value
+        ? theme.colors.secondary
+        : theme.colors.moted,
     ios_backgroundColor: theme.colors.border,
-}))`
-`;
+}))``;
