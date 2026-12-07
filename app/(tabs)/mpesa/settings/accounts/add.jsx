@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { BodyText, CustomSwitch, SecondaryText, Card, Input,FormLabel } from "../../../../../src/components/ThemeProvider/components";
-import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
+import { useThemeStyles} from "../../../../../src/hooks/useThemeStyles";
 import { mpesaApi } from "../../../../../src/services/mpesaApi";
 import PageLoader from "../../../../../src/components/common/PageLoader"
 
@@ -34,7 +34,7 @@ const COLORS = {
 
 export default function AddReceivingAccount() {
     const router = useRouter();
-    const { globalStyles } = useThemeStyles()
+    const { globalStyles, colors } = useThemeStyles()
     const [credentials, setCredentials] = useState([]);
     const [loadingCredentials, setLoadingCredentials] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -513,21 +513,24 @@ export default function AddReceivingAccount() {
                     style={styles.modalOverlay}
                     onPress={() => setCredentialModalVisible(false)}
                 >
+                    <Card>
                     <Pressable
                         style={styles.modalContent}
                         onPress={event => event.stopPropagation()}
                     >
-                        <Text style={styles.modalTitle}>
+                        <BodyText style={styles.modalTitle}>
                             Select Daraja Credentials
-                        </Text>
+                        </BodyText>
 
                         {credentials.map(item => (
                             <Pressable
                                 key={item.id}
                                 style={[
                                     styles.credentialOption,
-                                    credential === item.id &&
-                                        styles.credentialOptionActive,
+                                    credential === item.id &&  styles.credentialOptionActive,
+                                    {
+                                        backgroundColor:colors.surface
+                                    }
                                 ]}
                                 onPress={() => {
                                     setCredential(item.id);
@@ -535,9 +538,9 @@ export default function AddReceivingAccount() {
                                 }}
                             >
                                 <View style={styles.credentialOptionText}>
-                                    <Text style={styles.credentialName}>
+                                    <BodyText style={styles.credentialName}>
                                         {item.name}
-                                    </Text>
+                                    </BodyText>
                                     <Text style={styles.credentialEnvironment}>
                                         {item.environment?.toUpperCase()}
                                     </Text>
@@ -556,6 +559,7 @@ export default function AddReceivingAccount() {
                             <Text style={styles.modalCloseText}>Close</Text>
                         </Pressable>
                     </Pressable>
+                    </Card>
                 </Pressable>
             </Modal>
         </KeyboardAvoidingView>
@@ -807,7 +811,6 @@ const styles = StyleSheet.create({
         justifyContent: "flex-end",
     },
     modalContent: {
-        backgroundColor: COLORS.surface,
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
         padding: 20,
@@ -816,7 +819,6 @@ const styles = StyleSheet.create({
     modalTitle: {
         fontSize: 17,
         fontWeight: "700",
-        color: COLORS.text,
         marginBottom: 18,
     },
     credentialOption: {
@@ -839,7 +841,6 @@ const styles = StyleSheet.create({
     credentialName: {
         fontSize: 14,
         fontWeight: "600",
-        color: COLORS.text,
     },
     credentialEnvironment: {
         fontSize: 11,

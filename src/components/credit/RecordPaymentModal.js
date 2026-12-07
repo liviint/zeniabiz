@@ -97,6 +97,7 @@ export default function RecordPaymentModal({
     <AddEditModal
       visible={visible}
     >
+      
       <View style={styles.header}>
         <BodyText style={styles.title}>
           Record Payment
