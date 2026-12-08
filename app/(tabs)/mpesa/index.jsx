@@ -35,6 +35,7 @@ export default function MpesaDashboard() {
 
     const [accounts, setAccounts] = useState([]);
     const [transactions, setTransactions] = useState([]);
+    const [allTransactions, setAllTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
@@ -46,6 +47,7 @@ export default function MpesaDashboard() {
             ]);
 
             setAccounts(accountData);
+            setAllTransactions(transactionData)
             setTransactions(transactionData.slice(0, 5));
         } catch (error) {
             console.error("Failed to load M-Pesa dashboard:", error);
@@ -61,11 +63,11 @@ export default function MpesaDashboard() {
         }, [loadData])
     );
 
-    const successful = transactions.filter(
+    const successful = allTransactions.filter(
         item => item.status === "success"
     ).length;
 
-    const pending = transactions.filter(
+    const pending = allTransactions.filter(
         item => ["pending", "initiating", "unknown"].includes(item.status)
     ).length;
 
