@@ -47,10 +47,7 @@ export async function createBranchesTables(db) {
 
             created_at TEXT NOT NULL DEFAULT (datetime('now')),
             updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-            deleted_at TEXT,
-
-            FOREIGN KEY (branch) REFERENCES branches(uuid),
-            FOREIGN KEY (company_member) REFERENCES company_members(uuid),
+            deleted_at TEXT
 
         );
         CREATE UNIQUE INDEX IF NOT EXISTS idx_branch_members_unique_active
