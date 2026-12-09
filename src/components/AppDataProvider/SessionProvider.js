@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useRouter } from "expo-router";
 import { ensureLocalCompany } from "../../db/query/companies";
+import { ensureMainBranch } from "../../db/query/branches"
 import { ensureLocalUser } from "../../db/query/users";
 import { loadActiveContext } from "../../db/utils";
 import { logoutUser } from "../../utils/auth/logout"
@@ -29,6 +30,7 @@ useEffect(() => {
     } else {
       const userUuid = await ensureLocalUser(db);
       await ensureLocalCompany(db, userUuid);
+      await ensureMainBranch(db);
       let ctx =  await loadActiveContext(db);
       setActiveContext(ctx)
       setReady(true)

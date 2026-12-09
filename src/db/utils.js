@@ -73,6 +73,7 @@ export async function loadActiveContext(db) {
     user_id: session?.user_uuid ?? null,
     email:session?.email ?? null,
     company: session?.company_uuid ?? null,
+    branch: session?.branch_uuid ?? null,
     company_role: session?.company_role ?? null,
     access_token: session?.access_token ?? null,
     refresh_token: session?.refresh_token ?? null,

@@ -7,6 +7,8 @@ export async function createSessionTables(db) {
             company_uuid TEXT,
             company_role TEXT,
 
+            branch_uuid TEXT,
+
             access_token TEXT,
             refresh_token TEXT,
             email TEXT,

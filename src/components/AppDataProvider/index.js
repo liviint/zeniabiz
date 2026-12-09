@@ -15,8 +15,13 @@ import { addFieledsToCompaniesTable_22_06_2026 } from "../../db/migrations/compa
 import {migrateSalesCreditFieldsV1, migratePaymentsFromSalesV1} from "../../db/migrations/credit"
 import { applySalesMigrationsV1, applySalesMigrationsV2 , applySalesMigrationsV3_21_9_2026} from "../../db/migrations/sales"
 import { applySyncMigrationsV1, rebuildSyncQueue, applySyncMigrationsV2 } from "../../db/migrations/sync"
-import { addFieledsToAppSession_15_07_2026 } from "../../db/migrations/session";
 import { getSetting, setSetting } from "@/src/db/query/settings";
+
+import { 
+  addFieledsToAppSession_15_07_2026,
+  createInitialBranches ,
+  addBranchToSession
+} from "../../db/migrations"
 
 import {
   createCompaniesTables,
@@ -30,6 +35,7 @@ import {
   createSettingsTables,
   createSyncTables,
   createSuppliersTables,
+  createBranchesTables
 } from "../../db/schema"
 
 const migrateDbIfNeeded = async (db) => {
@@ -42,6 +48,7 @@ const migrateDbIfNeeded = async (db) => {
     await createUsersTables(db)
     await createSessionTables(db)
     await createSettingsTables(db)
+    await createBranchesTables(db)
 
     //BUSINESS
     await createExpensesTables(db)
@@ -128,6 +135,13 @@ const migrateDbIfNeeded = async (db) => {
   if(currentVersion < 11){
     await applySyncMigrationsV2(db);
     currentVersion = 11;
+    await setSetting(db, "db_version", currentVersion);
+  }
+
+  if(currentVersion < 12){
+    await createInitialBranches(db);
+    await addBranchToSession(db)
+    currentVersion = 12;
     await setSetting(db, "db_version", currentVersion);
   }
 
