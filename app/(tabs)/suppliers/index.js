@@ -11,7 +11,9 @@ import {
 } from "react-native";
 import { useSelector } from "react-redux";
 import {
-    BodyText
+    BodyText,
+    Card,
+    SecondaryText
 } from "../../../src/components/ThemeProvider/components";
 
 import { AddButton } from "../../../src/components/common/AddButton";
@@ -209,39 +211,39 @@ const RenderSupplierItem = ({ item , router, formatDate}) => (
             opacity: pressed ? 0.7 : 1,
         })}
     >
-        <View style={styles.supplierCard}>
+        <Card style={styles.supplierCard}>
             <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
+                <BodyText style={styles.avatarText}>
                     {item.business_name?.charAt(0)?.toUpperCase()}
-                </Text>
+                </BodyText>
             </View>
 
             <View style={styles.customerInfo}>
-                <Text style={styles.customerName}>
+                <BodyText style={styles.customerName}>
                     {item.business_name}
-                </Text>
+                </BodyText>
 
-                <Text style={styles.customerMeta}>
+                <SecondaryText style={styles.customerMeta}>
                     {item.contact_person || "No contact person"}
-                </Text>
+                </SecondaryText>
 
-                <Text style={styles.customerMeta}>
+                <SecondaryText style={styles.customerMeta}>
                     {item.phone || "No phone"}
-                </Text>
+                </SecondaryText>
 
                 {!!item.email && (
-                    <Text style={styles.customerSub}>
+                    <SecondaryText style={styles.customerSub}>
                         {item.email}
-                    </Text>
+                    </SecondaryText>
                 )}
 
-                <Text style={styles.customerSub}>
+                <SecondaryText style={styles.customerSub}>
                     Added {formatDate(item.created_at)}
-                </Text>
+                </SecondaryText>
             </View>
 
             <Text style={styles.arrow}>›</Text>
-        </View>
+        </Card>
     </Pressable>
 )
 
@@ -254,15 +256,6 @@ const styles = StyleSheet.create({
     supplierCard: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        padding: 14,
-        borderRadius: 14,
-        marginBottom: 10,
-
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
     },
 
     avatar: {
@@ -288,18 +281,15 @@ const styles = StyleSheet.create({
     customerName: {
         fontSize: 16,
         fontWeight: "700",
-        color: "#333333",
         marginBottom: 2,
     },
 
     customerMeta: {
         fontSize: 13,
-        color: "#666",
     },
 
     customerSub: {
         fontSize: 12,
-        color: "#999",
         marginTop: 2,
     },
 
