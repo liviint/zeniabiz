@@ -11,7 +11,9 @@ import {
 } from "react-native";
 import { useSelector } from "react-redux";
 import {
-    BodyText
+    BodyText,
+    Card,
+    SecondaryText
 } from "../../../src/components/ThemeProvider/components";
 import { AddButton } from "../../../src/components/common/AddButton";
 import EmptyState from "../../../src/components/common/EmptyState";
@@ -177,41 +179,42 @@ export default function CustomersList() {
                         { opacity: pressed ? 0.7 : 1 },
                     ]}
                     >
-                    <View
+                    <Card
                         style={[
-                        styles.customerCard,
-                        isOwing && styles.owingCard,
+                            styles.customerCard,
+                            isOwing && styles.owingCard,
                         ]}
                     >
                         
                         {/* Avatar */}
                         <View style={styles.avatar}>
-                        <Text style={styles.avatarText}>
-                            {item.name?.charAt(0)?.toUpperCase()}
-                        </Text>
+                            <Text style={styles.avatarText}>
+                                {item.name?.charAt(0)?.toUpperCase()}
+                            </Text>
                         </View>
 
                         {/* Content */}
                         <View style={styles.customerInfo}>
-                        
-                        {/* Name */}
-                        <Text style={styles.customerName}>
-                            {item.name}
-                        </Text>
+                            <BodyText 
+                                style={[
+                                    styles.customerName,
+                                    isOwing && styles.customerNameOwing,
+                                ]}
+                            >
+                                {item.name}
+                            </BodyText>
 
-                        {/* Phone */}
-                        <Text style={styles.customerMeta}>
-                            {item.phone ? item.phone : "No phone added"}
-                        </Text>
+                            <SecondaryText style={styles.customerMeta}>
+                                {item.phone ? item.phone : "No phone added"}
+                            </SecondaryText>
 
-                        {/* Paid */}
-                        <Text style={styles.customerMoney}>
-                                Paid: {totalPaid.toLocaleString()}
-                        </Text>
+                            <Text style={styles.customerMoney}>
+                                    Paid: {totalPaid.toLocaleString()}
+                            </Text>
 
-                        <Text >
-                                Discount: {totalDiscount.toLocaleString()}
-                        </Text>
+                            <SecondaryText >
+                                    Discount: {totalDiscount.toLocaleString()}
+                            </SecondaryText>
 
                         {isOwing &&
                             <Text
@@ -225,16 +228,16 @@ export default function CustomersList() {
                             }
 
                         {/* Date */}
-                        <Text style={styles.customerSub}>
+                        <SecondaryText style={styles.customerSub}>
                             Added {formatDate(item.created_at)}
-                        </Text>
+                        </SecondaryText>
 
                         </View>
 
                         {/* Arrow */}
                         <Text style={styles.arrow}>›</Text>
 
-                    </View>
+                    </Card>
                     </Pressable>
                 );
             }}
@@ -265,16 +268,7 @@ const styles = StyleSheet.create({
     customerCard: {
         flexDirection: "row",
         alignItems: "center",
-        backgroundColor: "#FFFFFF",
-        padding: 14,
-        borderRadius: 14,
         marginBottom: 10,
-
-        // soft shadow (iOS + Android)
-        shadowColor: "#000",
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
     },
 
     avatar: {
@@ -300,18 +294,18 @@ const styles = StyleSheet.create({
     customerName: {
         fontSize: 16,
         fontWeight: "700",
-        color: "#333333",
         marginBottom: 2,
+    },
+    customerNameOwing:{
+        color: "#333333",
     },
 
     customerMeta: {
         fontSize: 13,
-        color: "#666",
     },
 
     customerSub: {
         fontSize: 12,
-        color: "#999",
         marginTop: 2,
     },
 
