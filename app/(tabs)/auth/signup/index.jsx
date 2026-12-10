@@ -57,7 +57,7 @@ const Signup = () => {
     setSuccess(false);
 
     try {
-      const {company, user_id} =  await getActiveContextSync(db);
+      const {company, user_id, branch} =  await getActiveContextSync(db);
       safeLocalStorage.removeItem("token")
       await api.post("/accounts/register/", 
         {
@@ -65,6 +65,7 @@ const Signup = () => {
         email: formData.email.trim().toLowerCase(), 
         uuid:user_id, 
         company:company,
+        branch,
       });
       setSuccess(true);
       setFormData(initialForm);
