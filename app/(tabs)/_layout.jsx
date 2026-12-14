@@ -128,7 +128,7 @@ export default function TabLayout() {
             }}
         />
       <Tabs.Screen
-          name="business/index"
+          name="business"
           options={{
                 tabBarButton: () => null,
                 tabBarItemStyle: { display: "none" },

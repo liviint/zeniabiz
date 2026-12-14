@@ -29,7 +29,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
             type: "internal" ,
             items:[
                 { label: "Profile", path: "/business" },
-                { label: "Branches", path: "/branches" },
+                { label: "Branches", path: "/business/branches" },
             ]
         },
         { label: "Data Backup & Sync", path: "/data-backup", type: "internal" },
@@ -106,7 +106,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
                         {items.map((item) => (
                             !item.expandable ?
                             <TouchableOpacity
-                                key={item.path}
+                                key={item.label}
                                 style={[
                                     styles.link,
                                     item.type === "internal" &&
