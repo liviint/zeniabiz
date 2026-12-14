@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { usePathname, useRouter } from "expo-router";
 import {
     Linking,
@@ -16,11 +17,21 @@ export default function Header({ menuOpen, setMenuOpen }) {
     const router = useRouter();
     const pathname = usePathname();
 
-    const items = [
+    const [items,setItems] = useState([
         { label: "Customers", path: "/customers", type: "internal" },
         { label: "Suppliers", path: "/suppliers", type: "internal" },
         { label: "Credit", path: "/credits", type: "internal" },
-        { label: "Business", path: "/business", type: "internal" },
+        { 
+            expandable:true,
+            expanded:false,
+            label: "Business", 
+            path: "/business", 
+            type: "internal" ,
+            items:[
+                { label: "Profile", path: "/business" },
+                { label: "Branches", path: "/branches" },
+            ]
+        },
         { label: "Data Backup & Sync", path: "/data-backup", type: "internal" },
         {
             label: "Learning Center",
@@ -39,7 +50,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
             path: "/subscriptions",
             type: "internal",
         },
-    ];
+    ])
 
     const handlePress = async (item) => {
         setMenuOpen(false);
@@ -60,6 +71,19 @@ export default function Header({ menuOpen, setMenuOpen }) {
         return pathname === path || pathname.startsWith(`${path}/`);
     };
 
+    const handleMenuItemExpansion = (activeItem) => {
+        let updatedItems = items.map(item => {
+            if(item.label === activeItem.label){
+                return {
+                    ...item,
+                    expanded:!item.expanded
+                }
+            }
+            return item
+        })
+        setItems(updatedItems)
+    }
+
     return (
         <View>
             <Modal
@@ -76,7 +100,11 @@ export default function Header({ menuOpen, setMenuOpen }) {
                         style={styles.drawer}
                         onPress={(event) => event.stopPropagation()}
                     >
+                        
+
+                        {/* Other menu items */}
                         {items.map((item) => (
+                            !item.expandable ?
                             <TouchableOpacity
                                 key={item.path}
                                 style={[
@@ -90,8 +118,58 @@ export default function Header({ menuOpen, setMenuOpen }) {
                                 <Text style={styles.linkText}>
                                     {item.label}
                                 </Text>
-                            </TouchableOpacity>
+                            </TouchableOpacity> : 
+                            <>
+                                <TouchableOpacity
+                                    style={[
+                                        styles.link
+                                    ]}
+                                    onPress={() => handleMenuItemExpansion(item) }
+                                >
+                            <View style={styles.menuRow}>
+                                <Text style={styles.linkText}>
+                                    Business
+                                </Text>
+
+                                <Text style={styles.arrow}>
+                                    {item.expanded ? "⌄" : "›"}
+                                </Text>
+                            </View>
+                        </TouchableOpacity>
+
+                        {/* Business submenu */}
+                        {item.expanded && (
+                            <View style={styles.submenu}>
+                                {item.items.map((item) => (
+                                    <TouchableOpacity
+                                        key={item.path}
+                                        style={[
+                                            styles.subLink,
+                                            isActive(item.path) &&
+                                                styles.subActive,
+                                        ]}
+                                        onPress={() =>
+                                            handlePress({
+                                                ...item,
+                                                type: "internal",
+                                            })
+                                        }
+                                    >
+                                        <Text
+                                            style={[
+                                                styles.linkText,
+                                                styles.subLinkText,
+                                            ]}
+                                        >
+                                            {item.label}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        )}
+                            </>
                         ))}
+                        
                     </Pressable>
                 </Pressable>
             </Modal>
@@ -127,5 +205,40 @@ const styles = StyleSheet.create({
         borderLeftWidth: 4,
         borderLeftColor: "#FF6B6B",
         paddingLeft: 10,
+    },
+
+    menuRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+
+    arrow: {
+        color: "#FAF9F7",
+        fontSize: 23,
+        fontWeight: "600",
+    },
+
+    submenu: {
+        marginLeft: 12,
+        marginBottom: 8,
+        borderLeftWidth: 1,
+        borderLeftColor: "rgba(250,249,247,0.35)",
+    },
+
+    subLink: {
+        paddingVertical: 11,
+        paddingLeft: 18,
+    },
+
+    subLinkText: {
+        fontSize: 15,
+        fontWeight: "500",
+    },
+
+    subActive: {
+        backgroundColor: "rgba(255,255,255,0.12)",
+        borderLeftWidth: 3,
+        borderLeftColor: "#FF6B6B",
     },
 });
