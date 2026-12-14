@@ -71,6 +71,10 @@ export default function Header({ menuOpen, setMenuOpen }) {
         return pathname === path || pathname.startsWith(`${path}/`);
     };
 
+    const isActiveExactMatch = (path) => {
+        return pathname === path
+    };
+
     const handleMenuItemExpansion = (activeItem) => {
         let updatedItems = items.map(item => {
             if(item.label === activeItem.label){
@@ -118,8 +122,9 @@ export default function Header({ menuOpen, setMenuOpen }) {
                                 <Text style={styles.linkText}>
                                     {item.label}
                                 </Text>
-                            </TouchableOpacity> : 
-                            <>
+                            </TouchableOpacity> 
+                            : 
+                            <View key={item.label}>
                                 <TouchableOpacity
                                     style={[
                                         styles.link
@@ -128,7 +133,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
                                 >
                             <View style={styles.menuRow}>
                                 <Text style={styles.linkText}>
-                                    Business
+                                    {item.label}
                                 </Text>
 
                                 <Text style={styles.arrow}>
@@ -145,7 +150,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
                                         key={item.path}
                                         style={[
                                             styles.subLink,
-                                            isActive(item.path) &&
+                                            isActiveExactMatch(item.path) &&
                                                 styles.subActive,
                                         ]}
                                         onPress={() =>
@@ -167,7 +172,7 @@ export default function Header({ menuOpen, setMenuOpen }) {
                                 ))}
                             </View>
                         )}
-                            </>
+                            </View>
                         ))}
                         
                     </Pressable>

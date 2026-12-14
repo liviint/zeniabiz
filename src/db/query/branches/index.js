@@ -1,4 +1,38 @@
 import { createInitialBranches } from "../../migrations";
+import { getActiveContextSync } from "../../utils";
+
+export const fetchAllBranches = async (db) => {
+    const { company } =  await getActiveContextSync(db);
+
+    return await db.getAllAsync(
+        `
+        SELECT
+            branches.*,
+            COUNT(
+                CASE
+                    WHEN branch_members.is_active = 1
+                        AND branch_members.deleted_at IS NULL
+                    THEN branch_members.uuid
+                END
+            ) AS members_count
+
+        FROM branches
+
+        LEFT JOIN branch_members
+            ON branch_members.branch = branches.uuid
+
+        WHERE branches.company = ?
+            AND branches.deleted_at IS NULL
+
+        GROUP BY branches.uuid
+
+        ORDER BY
+            branches.is_main DESC,
+            branches.name ASC
+        `,
+        [company]
+    );
+};
 
 export async function ensureMainBranch(db) {
     // Ensure every company has a main branch

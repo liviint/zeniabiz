@@ -15,6 +15,7 @@ import {
     Card,
     SecondaryText,
 } from "../../../../src/components/ThemeProvider/components";
+import { fetchAllBranches } from "../../../../src/db/query/branches"
 
 import { AddButton } from "../../../../src/components/common/AddButton";
 import EmptyState from "../../../../src/components/common/EmptyState";
@@ -42,46 +43,7 @@ export default function BranchesListPage() {
     );
 
     const fetchBranches = async () => {
-        const session = await db.getFirstAsync(`
-            SELECT company_uuid
-            FROM app_session
-            LIMIT 1
-        `);
-
-        if (!session?.company_uuid) {
-            setBranches([]);
-            return;
-        }
-
-        const result = await db.getAllAsync(
-            `
-            SELECT
-                branches.*,
-                COUNT(
-                    CASE
-                        WHEN branch_members.is_active = 1
-                            AND branch_members.deleted_at IS NULL
-                        THEN branch_members.uuid
-                    END
-                ) AS members_count
-
-            FROM branches
-
-            LEFT JOIN branch_members
-                ON branch_members.branch = branches.uuid
-
-            WHERE branches.company = ?
-                AND branches.deleted_at IS NULL
-
-            GROUP BY branches.uuid
-
-            ORDER BY
-                branches.is_main DESC,
-                branches.name ASC
-            `,
-            [session.company_uuid]
-        );
-
+        const result = await fetchAllBranches(db)
         setBranches(result);
     };
 
