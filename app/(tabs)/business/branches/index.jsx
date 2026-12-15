@@ -200,7 +200,7 @@ export default function BranchesListPage() {
 
                     <AddButton
                         primaryAction={{
-                            route: "/branches/add",
+                            route: "/business/branches/add",
                             label: "Add Branch",
                         }}
                         secondaryActions={[]}
