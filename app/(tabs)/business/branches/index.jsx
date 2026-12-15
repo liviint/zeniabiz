@@ -52,7 +52,7 @@ export default function BranchesListPage() {
             if (isMounted()) setIsLoading(true);
 
             try {
-                await fetchBranches();
+                await fetchBranches(db);
             } catch (error) {
                 console.error("Failed to fetch branches:", error);
             } finally {
@@ -86,7 +86,7 @@ export default function BranchesListPage() {
 
     const renderItem = ({ item }) => (
         <Pressable
-            onPress={() => router.push(`/branches/${item.uuid}`)}
+            onPress={() => router.push(`/business/branches/${item.uuid}`)}
         >
             <Card>
                 <View style={styles.row}>

@@ -34,6 +34,33 @@ export const fetchAllBranches = async (db) => {
     );
 };
 
+export const fetchBranch = async (db,id) => {
+    return await db.getFirstAsync(
+        `
+        SELECT
+            branches.*,
+            COUNT(
+                CASE
+                    WHEN branch_members.is_active = 1
+                        AND branch_members.deleted_at IS NULL
+                    THEN branch_members.uuid
+                END
+            ) AS members_count
+
+        FROM branches
+
+        LEFT JOIN branch_members
+            ON branch_members.branch = branches.uuid
+
+        WHERE branches.uuid = ?
+            AND branches.deleted_at IS NULL
+
+        GROUP BY branches.uuid
+        `,
+        [id]
+    );
+};
+
 export async function ensureMainBranch(db) {
     // Ensure every company has a main branch
     await createInitialBranches(db);
