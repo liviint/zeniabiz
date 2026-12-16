@@ -12,8 +12,6 @@ import {
     View,
 } from "react-native";
 
-import { newUuid } from "../../../../db/utils";
-
 import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 
 import {
@@ -22,15 +20,16 @@ import {
     FormLabel,
     Input,
 } from "../../../../../src/components/ThemeProvider/components";
+import { fetchBranch, upsertBranch } from "../../../../../src/db/query/branches"
 
 export default function AddEditBranch() {
     const db = useSQLiteContext();
     const router = useRouter();
     const { globalStyles } = useThemeStyles();
 
-    const { uuid } = useLocalSearchParams();
+    const { id } = useLocalSearchParams();
 
-    const isEditing = Boolean(uuid);
+    const isEditing = Boolean(id);
 
     const [loading, setLoading] = useState(false);
     const [initialLoading, setInitialLoading] = useState(isEditing);
@@ -55,16 +54,7 @@ export default function AddEditBranch() {
 
     const loadBranch = async () => {
         try {
-            const branch = await db.getFirstAsync(
-                `
-                SELECT *
-                FROM branches
-                WHERE uuid = ?
-                    AND deleted_at IS NULL
-                LIMIT 1
-                `,
-                [uuid]
-            );
+            const branch = await fetchBranch(db,id)
 
             if (!branch) {
                 Alert.alert(
@@ -99,10 +89,10 @@ export default function AddEditBranch() {
     };
 
     useEffect(() => {
-        if (uuid) {
+        if (id) {
             loadBranch();
         }
-    }, [uuid]);
+    }, [id]);
 
     const validateForm = () => {
         if (!form.name.trim()) {
@@ -135,136 +125,46 @@ export default function AddEditBranch() {
         return true;
     };
 
-    const handleSave = async () => {
-        Keyboard.dismiss();
+    
+const handleSave = async () => {
+    Keyboard.dismiss();
 
-        if (!validateForm()) return;
+    if (!validateForm()) return;
 
-        try {
-            setLoading(true);
+    try {
+        setLoading(true);
 
-            const name = form.name.trim();
-            const code = form.code.trim().toUpperCase();
+        const branchId = await upsertBranch(db, {
+            uuid: id || null,
+            name: form.name,
+            code: form.code,
+            phone: form.phone,
+            email: form.email,
+            address: form.address,
+            is_active: form.is_active,
+        });
 
-            const company = await db.getFirstAsync(`
-                SELECT company_uuid
-                FROM app_session
-                LIMIT 1
-            `);
+        Alert.alert(
+            "Success",
+            id
+                ? "Branch details have been updated."
+                : "Your new branch has been created."
+        );
 
-            if (!company?.company_uuid) {
-                throw new Error("No active company was found.");
-            }
+        router.replace(`/business/branches/${branchId}`);
 
-            // Check whether the branch code is already in use.
-            const existingCode = await db.getFirstAsync(
-                `
-                SELECT uuid
-                FROM branches
-                WHERE company = ?
-                    AND UPPER(code) = ?
-                    AND deleted_at IS NULL
-                    AND uuid != ?
-                LIMIT 1
-                `,
-                [
-                    company.company_uuid,
-                    code,
-                    uuid || "",
-                ]
-            );
+    } catch (error) {
+        console.error("Failed to save branch:", error);
 
-            if (existingCode) {
-                Alert.alert(
-                    "Duplicate Code",
-                    "This branch code is already being used by another branch."
-                );
-                return;
-            }
+        Alert.alert(
+            "Error",
+            error?.message || "Failed to save branch."
+        );
+    } finally {
+        setLoading(false);
+    }
+};
 
-            if (isEditing) {
-                await db.runAsync(
-                    `
-                    UPDATE branches
-                    SET
-                        name = ?,
-                        code = ?,
-                        phone = ?,
-                        email = ?,
-                        address = ?,
-                        is_active = ?,
-                        updated_at = datetime('now')
-                    WHERE uuid = ?
-                        AND company = ?
-                        AND deleted_at IS NULL
-                    `,
-                    [
-                        name,
-                        code,
-                        form.phone.trim() || null,
-                        form.email.trim() || null,
-                        form.address.trim() || null,
-                        form.is_active,
-                        uuid,
-                        company.company_uuid,
-                    ]
-                );
-
-                Alert.alert(
-                    "Updated",
-                    "Branch details have been updated."
-                );
-            } else {
-                const branchId = newUuid();
-
-                await db.runAsync(
-                    `
-                    INSERT INTO branches (
-                        uuid,
-                        company,
-                        name,
-                        code,
-                        phone,
-                        email,
-                        address,
-                        is_main,
-                        is_active
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1)
-                    `,
-                    [
-                        branchId,
-                        company.company_uuid,
-                        name,
-                        code,
-                        form.phone.trim() || null,
-                        form.email.trim() || null,
-                        form.address.trim() || null,
-                    ]
-                );
-
-                Alert.alert(
-                    "Created",
-                    "Your new branch has been created."
-                );
-            }
-
-            if (router.canGoBack()) {
-                router.back();
-            } else {
-                router.replace("/branches");
-            }
-        } catch (error) {
-            console.error("Failed to save branch:", error);
-
-            Alert.alert(
-                "Error",
-                error?.message || "Failed to save branch."
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
 
     if (initialLoading) {
         return (

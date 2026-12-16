@@ -18,7 +18,7 @@ import {
     Card,
     SecondaryText,
 } from "../../../../../src/components/ThemeProvider/components";
-import { fetchBranch } from "../../../../../src/db/query/branches";
+import { fetchBranch, deleteBranch } from "../../../../../src/db/query/branches";
 import { useThemeStyles } from "../../../../../src/hooks/useThemeStyles";
 
 export default function BranchDetailsPage() {
@@ -48,79 +48,43 @@ export default function BranchDetailsPage() {
 
     useEffect(() => {
         if (!id) return;
-
         fetchBranchDetails();
     }, [id]);
 
-    const handleDelete = () => {
-        if (!branch) return;
+    
+const handleDelete = async () => {
+    if (!branch) return;
 
-        if (Number(branch.is_main) === 1) {
-            Alert.alert(
-                "Cannot Delete",
-                "The main branch cannot be deleted."
-            );
-            return;
-        }
+    if (Number(branch.is_main) === 1) {
+        Alert.alert(
+            "Cannot Delete",
+            "The main branch cannot be deleted."
+        );
+        return;
+    }
+
+    try {
+        await deleteBranch(db, id);
 
         Alert.alert(
-            "Delete Branch",
-            `Are you sure you want to delete ${branch.name}?`,
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-                {
-                    text: "Delete",
-                    style: "destructive",
-                    onPress: async () => {
-                        try {
-                            await db.withTransactionAsync(async () => {
-                                await db.runAsync(
-                                    `
-                                    UPDATE branches
-                                    SET
-                                        deleted_at = datetime('now'),
-                                        updated_at = datetime('now')
-                                    WHERE uuid = ?
-                                    `,
-                                    [uuid]
-                                );
-
-                                await db.runAsync(
-                                    `
-                                    UPDATE branch_members
-                                    SET
-                                        deleted_at = datetime('now'),
-                                        updated_at = datetime('now'),
-                                        is_default = 0
-                                    WHERE branch = ?
-                                        AND deleted_at IS NULL
-                                    `,
-                                    [uuid]
-                                );
-                            });
-
-                            Alert.alert(
-                                "Removed",
-                                "This branch has been deleted."
-                            );
-
-                            router.replace("/branches");
-                        } catch (error) {
-                            console.error("Branch deletion failed:", error);
-
-                            Alert.alert(
-                                "Error",
-                                error?.message || "Failed to delete branch."
-                            );
-                        }
-                    },
-                },
-            ]
+            "Removed",
+            "This branch has been deleted."
         );
-    };
+
+        router.replace("/business/branches");
+    } catch (error) {
+        console.error(
+            "Branch deletion failed:",
+            error
+        );
+
+        Alert.alert(
+            "Error",
+            error?.message || "Failed to delete branch."
+        );
+    }
+};
+
 
     if (loading) {
         return (
@@ -273,7 +237,7 @@ export default function BranchDetailsPage() {
                 <Pressable
                     style={globalStyles.editBtn}
                     onPress={() =>
-                        router.push(`/branches/${uuid}/edit`)
+                        router.push(`/business/branches/${id}/edit`)
                     }
                 >
                     <Text style={globalStyles.editBtnText}>
