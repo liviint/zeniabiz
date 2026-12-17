@@ -86,7 +86,7 @@ export default function BranchesListPage() {
 
     const renderItem = ({ item }) => (
         <Pressable
-            onPress={() => router.push(`/business/branches/${item.uuid}`)}
+            onPress={() => router.push(`/business/branches/${item.id}`)}
         >
             <Card>
                 <View style={styles.row}>
