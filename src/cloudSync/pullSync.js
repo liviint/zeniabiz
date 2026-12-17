@@ -5,6 +5,23 @@ import { api } from "@/api";
 // MODEL FIELD WHITELIST
 // -------------------------
 const MODEL_CONFIG = {
+  branches: {
+    fields: [
+      "id",
+      "company",
+      "name",
+      "code",
+      "phone",
+      "email",
+      "address",
+      "is_main",
+      "is_active",
+      "created_at",
+      "updated_at",
+      "deleted_at",
+    ],
+    conflictKeys: ["id"],
+  },
   customers: {
     fields: [
       "id",

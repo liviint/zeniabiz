@@ -3,6 +3,7 @@ import {pushLocalChanges} from "./pushSync"
 import { syncStarted, syncFinished } from "../store/features/syncSlice";
 
 const PULL_ORDER = [
+  "branches",
   "expense_categories", 
   "products",
   "inventory_batches",
