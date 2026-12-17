@@ -1,7 +1,7 @@
 export async function createBranchesTables(db) {
     await db.execAsync(`
         CREATE TABLE IF NOT EXISTS branches (
-            uuid TEXT PRIMARY KEY,
+            id TEXT PRIMARY KEY,
 
             company TEXT NOT NULL,
 
@@ -19,7 +19,7 @@ export async function createBranchesTables(db) {
             updated_at TEXT NOT NULL DEFAULT (datetime('now')),
             deleted_at TEXT,
 
-            FOREIGN KEY (company) REFERENCES companies(uuid)
+            FOREIGN KEY (company) REFERENCES companies(id)
         );
 
         CREATE UNIQUE INDEX IF NOT EXISTS idx_branches_company_code
@@ -37,7 +37,7 @@ export async function createBranchesTables(db) {
             ON branches(company, is_active);
 
         CREATE TABLE IF NOT EXISTS branch_members (
-            uuid TEXT PRIMARY KEY,
+            id TEXT PRIMARY KEY,
 
             branch TEXT NOT NULL,
             company_member TEXT NOT NULL,

@@ -4,7 +4,7 @@ async function createInitialBranch(db, companyId) {
     // Check whether this company already has a main branch
     const existing = await db.getFirstAsync(
         `
-        SELECT uuid
+        SELECT id
         FROM branches
         WHERE company = ?
             AND is_main = 1
@@ -21,7 +21,7 @@ async function createInitialBranch(db, companyId) {
     await db.runAsync(
         `
         INSERT INTO branches (
-            uuid,
+            id,
             company,
             name,
             code,

@@ -33,9 +33,9 @@ export async function upsertBranch(
         if (uuid) {
             const existingBranch = await db.getFirstAsync(
                 `
-                SELECT uuid
+                SELECT id
                 FROM branches
-                WHERE uuid = ?
+                WHERE id = ?
                     AND company = ?
                     AND deleted_at IS NULL
                 LIMIT 1
@@ -51,12 +51,12 @@ export async function upsertBranch(
         // Check for duplicate branch codes within the company.
         const existingCode = await db.getFirstAsync(
             `
-            SELECT uuid
+            SELECT id
             FROM branches
             WHERE company = ?
                 AND UPPER(code) = ?
                 AND deleted_at IS NULL
-                AND uuid != ?
+                AND id != ?
             LIMIT 1
             `,
             [company, cleanCode, branchId]
@@ -71,7 +71,7 @@ export async function upsertBranch(
         await db.runAsync(
             `
             INSERT INTO branches (
-                uuid,
+                id,
                 company,
                 name,
                 code,
@@ -85,7 +85,7 @@ export async function upsertBranch(
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
 
-            ON CONFLICT(uuid) DO UPDATE SET
+            ON CONFLICT(id) DO UPDATE SET
                 name = excluded.name,
                 code = excluded.code,
                 phone = excluded.phone,
@@ -130,19 +130,19 @@ export const fetchAllBranches = async (db) => {
                 CASE
                     WHEN branch_members.is_active = 1
                         AND branch_members.deleted_at IS NULL
-                    THEN branch_members.uuid
+                    THEN branch_members.id
                 END
             ) AS members_count
 
         FROM branches
 
         LEFT JOIN branch_members
-            ON branch_members.branch = branches.uuid
+            ON branch_members.branch = branches.id
 
         WHERE branches.company = ?
             AND branches.deleted_at IS NULL
 
-        GROUP BY branches.uuid
+        GROUP BY branches.id
 
         ORDER BY
             branches.is_main DESC,
@@ -161,19 +161,19 @@ export const fetchBranch = async (db,id) => {
                 CASE
                     WHEN branch_members.is_active = 1
                         AND branch_members.deleted_at IS NULL
-                    THEN branch_members.uuid
+                    THEN branch_members.id
                 END
             ) AS members_count
 
         FROM branches
 
         LEFT JOIN branch_members
-            ON branch_members.branch = branches.uuid
+            ON branch_members.branch = branches.id
 
-        WHERE branches.uuid = ?
+        WHERE branches.id = ?
             AND branches.deleted_at IS NULL
 
-        GROUP BY branches.uuid
+        GROUP BY branches.id
         `,
         [id]
     );
@@ -194,9 +194,9 @@ export async function deleteBranch(db, uuid) {
 
         const branch = await db.getFirstAsync(
             `
-            SELECT uuid, is_main
+            SELECT id, is_main
             FROM branches
-            WHERE uuid = ?
+            WHERE id = ?
                 AND company = ?
                 AND deleted_at IS NULL
             LIMIT 1
@@ -221,7 +221,7 @@ export async function deleteBranch(db, uuid) {
             SET
                 deleted_at = ?,
                 updated_at = ?
-            WHERE uuid = ?
+            WHERE id = ?
                 AND company = ?
                 AND deleted_at IS NULL
             `,
@@ -261,7 +261,7 @@ export async function ensureMainBranch(db) {
     await db.runAsync(`
         UPDATE app_session
         SET branch_uuid = (
-            SELECT uuid
+            SELECT id
             FROM branches
             WHERE branches.company = app_session.company_uuid
                 AND branches.is_main = 1
