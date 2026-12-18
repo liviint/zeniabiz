@@ -1,4 +1,5 @@
 import { newUuid } from "../../utils";
+import { enqueueSync } from "@/src/cloudSync/syncEvent";
 
 async function createInitialBranch(db, companyId) {
     // Check whether this company already has a main branch
@@ -37,6 +38,12 @@ async function createInitialBranch(db, companyId) {
             "MAIN"
         ]
     );
+
+    await enqueueSync(db, {
+        model: "branches",
+        record_id: branchId,
+        operation: "upsert",
+    });
 
     return { uuid: branchId };
 }
