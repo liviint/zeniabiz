@@ -160,7 +160,7 @@ export default function BranchesListPage() {
                 <>
                     <SectionList
                         sections={sections}
-                        keyExtractor={(item) => String(item.uuid)}
+                        keyExtractor={(item) => String(item.id)}
                         refreshControl={
                             <RefreshControl
                                 refreshing={refreshing}
