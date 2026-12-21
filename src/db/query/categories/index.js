@@ -2,7 +2,7 @@ import { getActiveContextSync, newUuid, withTransaction } from "../../utils";
 import { enqueueSync } from "../../../cloudSync/syncEvent";
 
 export const getCategoryById = async (db, id) => {
-  const { company } = getActiveContextSync();
+  const { company , branch} = getActiveContextSync();
 
   return db.getFirstAsync(
     `
@@ -10,31 +10,33 @@ export const getCategoryById = async (db, id) => {
     FROM expense_categories
     WHERE id = ?
     AND company = ?
+    AND  branch = ?
     AND deleted_at IS NULL
     LIMIT 1
     `,
-    [id, company]
+    [id, company, branch]
   );
 };
 
 export const getCategories = async (db) => {
-  const { company } = getActiveContextSync();
+  const { company, branch } = getActiveContextSync();
 
   return db.getAllAsync(
     `
     SELECT *
     FROM expense_categories
     WHERE company = ?
+    AND  branch = ?
     AND deleted_at IS NULL
     ORDER BY name ASC
     `,
-    [company]
+    [company, branch]
   );
 };
 
 export const upsertCategory = async (db, { id, name, color, icon }) => {
   return withTransaction(db,async() => {
-    const { company, user_id } = getActiveContextSync();
+    const { company, user_id, branch } = getActiveContextSync();
 
     if (!company || !user_id) {
       throw new Error("Missing active company or user context");
@@ -49,6 +51,7 @@ export const upsertCategory = async (db, { id, name, color, icon }) => {
       INSERT INTO expense_categories (
         id,
         company,
+        branch,
         name,
         color,
         icon,
@@ -56,7 +59,7 @@ export const upsertCategory = async (db, { id, name, color, icon }) => {
         updated_at,
         deleted_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(company, name) DO UPDATE SET
         name = excluded.name,
         color = excluded.color,
@@ -67,6 +70,7 @@ export const upsertCategory = async (db, { id, name, color, icon }) => {
       [
         categoryId,
         company,
+        branch,
         name?.trim(),
         color,
         icon,
