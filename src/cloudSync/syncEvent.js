@@ -4,8 +4,14 @@ export async function enqueueSync(db, {
   model,
   record_id,
   operation,
-}) {
-  const { company } =  await getActiveContextSync(db);
+},
+companyParam,
+) {
+  let company = companyParam
+  if(!company){
+    let ctx =  await getActiveContextSync(db);
+    company = ctx.company
+  }
   const now = new Date().toISOString();
   let client_request_id = newUuid()
 

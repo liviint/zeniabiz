@@ -43,7 +43,9 @@ async function createInitialBranch(db, companyId) {
         model: "branches",
         record_id: branchId,
         operation: "upsert",
-    });
+    },
+    companyId
+);
 
     return { uuid: branchId };
 }
