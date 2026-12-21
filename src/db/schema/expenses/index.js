@@ -4,6 +4,8 @@ export async function createExpensesTables(db) {
     id TEXT PRIMARY KEY,
 
     company TEXT NOT NULL,
+    branch TEXT,
+
     created_by TEXT,
     updated_by TEXT,
 
@@ -27,6 +29,8 @@ export async function createExpensesTables(db) {
     id TEXT PRIMARY KEY,
 
     company TEXT,
+    branch TEXT,
+
     created_by TEXT,
     updated_by TEXT,
 
@@ -48,6 +52,8 @@ export async function createExpensesTables(db) {
     id TEXT PRIMARY KEY,
 
     company TEXT,
+    branch TEXT,
+    
     created_by TEXT,
     updated_by TEXT,
 

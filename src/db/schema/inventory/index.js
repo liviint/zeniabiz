@@ -4,6 +4,8 @@ export async function createInventoryTables(db) {
       id TEXT PRIMARY KEY,
 
       company TEXT,
+      branch TEXT,
+
       created_by TEXT,
       updated_by TEXT,
 
@@ -35,6 +37,8 @@ export async function createInventoryTables(db) {
       id TEXT PRIMARY KEY,
 
       company TEXT,
+      branch TEXT,
+
       created_by TEXT,
       updated_by TEXT,
 
@@ -62,6 +66,8 @@ export async function createInventoryTables(db) {
       id TEXT PRIMARY KEY,
 
       company TEXT,
+      branch TEXT,
+      
       created_by TEXT,
       updated_by TEXT,
 

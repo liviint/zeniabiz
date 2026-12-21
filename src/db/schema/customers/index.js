@@ -4,6 +4,7 @@ export async function createCustomerTables(db) {
       id TEXT PRIMARY KEY,
 
       company TEXT NOT NULL,
+      branch TEXT,
 
       name TEXT NOT NULL,
       phone TEXT,

@@ -4,6 +4,8 @@ export async function createSalesTables(db) {
       id TEXT PRIMARY KEY,
 
       company TEXT,
+      branch TEXT,
+      
       created_by TEXT,
       updated_by TEXT,
 
