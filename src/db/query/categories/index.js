@@ -2,7 +2,7 @@ import { getActiveContextSync, newUuid, withTransaction } from "../../utils";
 import { enqueueSync } from "../../../cloudSync/syncEvent";
 
 export const getCategoryById = async (db, id) => {
-  const { company , branch} = getActiveContextSync();
+  const { company } = getActiveContextSync();
 
   return db.getFirstAsync(
     `
@@ -10,11 +10,10 @@ export const getCategoryById = async (db, id) => {
     FROM expense_categories
     WHERE id = ?
     AND company = ?
-    AND  branch = ?
     AND deleted_at IS NULL
     LIMIT 1
     `,
-    [id, company, branch]
+    [id, company]
   );
 };
 
