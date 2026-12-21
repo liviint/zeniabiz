@@ -8,7 +8,7 @@ export async function getCredits(
   timeState,
   statusFilter = "outstanding"
 ) {
-  const { company } = getActiveContextSync();
+  const { company, branch } = getActiveContextSync();
   const { startDate, endDate } = normalizeRange(timeState);
 
   let extraCondition = "";
@@ -72,6 +72,7 @@ export async function getCredits(
     WHERE
       s.deleted_at IS NULL
       AND s.company = ?
+      AND s.branch = ?
       AND s.is_credit_sale = 1
 
       ${balanceCondition}
@@ -83,7 +84,7 @@ export async function getCredits(
 
     ORDER BY s.date DESC
     `,
-    [company,startDate, endDate]
+    [company,branch,startDate, endDate]
   );
 
   return result;
