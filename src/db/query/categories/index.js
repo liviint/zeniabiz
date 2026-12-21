@@ -19,19 +19,37 @@ export const getCategoryById = async (db, id) => {
 };
 
 export const getCategories = async (db) => {
-  const { company, branch } = getActiveContextSync();
+    const { company, branch } = getActiveContextSync();
 
-  return db.getAllAsync(
-    `
-    SELECT *
-    FROM expense_categories
-    WHERE company = ?
-    AND  branch = ?
-    AND deleted_at IS NULL
-    ORDER BY name ASC
-    `,
-    [company, branch]
-  );
+    if (!company) {
+        return [];
+    }
+
+    if (!branch) {
+        return db.getAllAsync(
+            `
+            SELECT *
+            FROM expense_categories
+            WHERE company = ?
+                AND branch IS NULL
+                AND deleted_at IS NULL
+            ORDER BY name ASC
+            `,
+            [company]
+        );
+    }
+
+    return db.getAllAsync(
+        `
+        SELECT *
+        FROM expense_categories
+        WHERE company = ?
+            AND (branch IS NULL OR branch = ?)
+            AND deleted_at IS NULL
+        ORDER BY name ASC
+        `,
+        [company, branch]
+    );
 };
 
 export const upsertCategory = async (db, { id, name, color, icon }) => {
