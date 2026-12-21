@@ -51,60 +51,101 @@ export const getCategories = async (db) => {
     );
 };
 
-export const upsertCategory = async (db, { id, name, color, icon }) => {
-  return withTransaction(db,async() => {
-    const { company, user_id, branch } = getActiveContextSync();
+export const upsertCategory = async (
+    db,
+    { id, name, color, icon }
+) => {
+    return withTransaction(db, async () => {
+        const { company, user_id, branch } = getActiveContextSync();
 
-    if (!company || !user_id) {
-      throw new Error("Missing active company or user context");
-    }
+        if (!company || !user_id) {
+            throw new Error("Missing active company or user context");
+        }
 
-    const now = new Date().toISOString();
-    const categoryId = id || newUuid();
+        const now = new Date().toISOString();
+        const categoryId = id || newUuid();
 
+        const cleanName = name?.trim();
 
-    await db.runAsync(
-      `
-      INSERT INTO expense_categories (
-        id,
-        company,
-        branch,
-        name,
-        color,
-        icon,
-        created_at,
-        updated_at,
-        deleted_at
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(company, name) DO UPDATE SET
-        name = excluded.name,
-        color = excluded.color,
-        icon = excluded.icon,
-        updated_at = excluded.updated_at,
-        deleted_at = excluded.deleted_at
-      `,
-      [
-        categoryId,
-        company,
-        branch,
-        name?.trim(),
-        color,
-        icon,
-        now,
-        now,
-        null
-      ]
-    );
+        if (!cleanName) {
+            throw new Error("Category name is required");
+        }
 
-    await enqueueSync(db,{
-      model:"expense_categories",
-      record_id:categoryId,
-      operation:"upsert",
-    })
+        if (id) {
+            const existing = await db.getFirstAsync(
+                `
+                SELECT id
+                FROM expense_categories
+                WHERE id = ?
+                    AND company = ?
+                    AND deleted_at IS NULL
+                `,
+                [id, company]
+            );
 
-    return categoryId;
-  })
+            if (!existing) {
+                throw new Error("Category not found");
+            }
+        }
+
+        const duplicate = await db.getFirstAsync(
+            `
+            SELECT id
+            FROM expense_categories
+            WHERE company = ?
+                AND branch = ?
+                AND LOWER(name) = LOWER(?)
+                AND deleted_at IS NULL
+                AND id != ?
+            LIMIT 1
+            `,
+            [company, branch, cleanName, categoryId]
+        );
+
+        if (duplicate) {
+            throw new Error("A category with this name already exists in this branch");
+        }
+
+        await db.runAsync(
+            `
+            INSERT INTO expense_categories (
+                id,
+                company,
+                branch,
+                name,
+                color,
+                icon,
+                created_at,
+                updated_at,
+                deleted_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+            ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                color = excluded.color,
+                icon = excluded.icon,
+                updated_at = excluded.updated_at
+            `,
+            [
+                categoryId,
+                company,
+                branch,
+                cleanName,
+                color,
+                icon,
+                now,
+                now,
+            ]
+        );
+
+        await enqueueSync(db, {
+            model: "expense_categories",
+            record_id: categoryId,
+            operation: "upsert",
+        });
+
+        return categoryId;
+    });
 };
 
 export const deleteCategory = async (db, id) => {
