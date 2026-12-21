@@ -20,7 +20,8 @@ import { getSetting, setSetting } from "@/src/db/query/settings";
 import { 
   addFieledsToAppSession_15_07_2026,
   createInitialBranches ,
-  addBranchToSession
+  addBranchToSession,
+  addBranchColToTables
 } from "../../db/migrations"
 
 import {
@@ -145,6 +146,12 @@ const migrateDbIfNeeded = async (db) => {
     await setSetting(db, "db_version", currentVersion);
   }
 
+  if(currentVersion < 13){
+    await addBranchColToTables(db);
+    currentVersion = 13;
+    await setSetting(db, "db_version", currentVersion);
+  }
+  
 }
 
 export default function AppDataProvider({ children }) {
