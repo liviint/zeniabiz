@@ -128,102 +128,142 @@ export async function upsertProduct(db,product) {
 }
 
 export async function upsertBatch(db, batch) {
-  await db.runAsync(
-    `
-    INSERT INTO inventory_batches (
-      id,
-      company,
-      created_by,
-      updated_by,
-      product_id,
-      quantity_on_hand,
-      cost_price,
-      selling_price,
-      batch_number,
-      expiry_date,
-      purchase_date,
-      created_at,
-      updated_at
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      quantity_on_hand = excluded.quantity_on_hand,
-      cost_price = excluded.cost_price,
-      selling_price = excluded.selling_price,
-      batch_number = excluded.batch_number,
-      expiry_date = excluded.expiry_date,
-      updated_by = excluded.updated_by,
-      updated_at = excluded.updated_at
-    `,
-    [
-      batch.id,
-      batch.company,
-      batch.created_by,
-      batch.updated_by,
-      batch.product_id,
-      batch.quantity_on_hand,
-      batch.cost_price,
-      batch.selling_price,
-      batch.batch_number,
-      batch.expiry_date,
-      batch.purchase_date,
-      batch.created_at,
-      batch.updated_at,
-    ]
-  );
-  await enqueueSync(db,{
-    model:"inventory_batches",
-    record_id:batch.id,
-    operation:"upsert",
-  })
+    const {
+        id,
+        company,
+        branch,
+        created_by,
+        updated_by,
+        product_id,
+        quantity_on_hand,
+        cost_price,
+        selling_price,
+        batch_number,
+        expiry_date,
+        purchase_date,
+        created_at,
+        updated_at,
+    } = batch;
+
+    if (!company) {
+        throw new Error("Missing company context");
+    }
+
+    if (!branch) {
+        throw new Error("No active branch selected");
+    }
+
+    await db.runAsync(
+        `
+        INSERT INTO inventory_batches (
+            id,
+            company,
+            branch,
+            created_by,
+            updated_by,
+            product_id,
+            quantity_on_hand,
+            cost_price,
+            selling_price,
+            batch_number,
+            expiry_date,
+            purchase_date,
+            created_at,
+            updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+
+        ON CONFLICT(id) DO UPDATE SET
+            quantity_on_hand = excluded.quantity_on_hand,
+            cost_price = excluded.cost_price,
+            selling_price = excluded.selling_price,
+            batch_number = excluded.batch_number,
+            expiry_date = excluded.expiry_date,
+            updated_by = excluded.updated_by,
+            updated_at = excluded.updated_at
+        `,
+        [
+            id,
+            company,
+            branch,
+            created_by,
+            updated_by,
+            product_id,
+            quantity_on_hand,
+            cost_price,
+            selling_price,
+            batch_number,
+            expiry_date,
+            purchase_date,
+            created_at,
+            updated_at,
+        ]
+    );
+
+    await enqueueSync(db, {
+        model: "inventory_batches",
+        record_id: id,
+        operation: "upsert",
+    });
 }
 
 export async function upsertInventoryMovements(db, movement) {
-  await db.runAsync(
-    `
-    INSERT INTO inventory_movements (
-      id,
-      company,
-      created_by,
-      updated_by,
-      product_id,
-      batch_id,
-      quantity,
-      unit_cost,
-      selling_price,
-      type,
-      date,
-      created_at,
-      updated_at
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `,
-    [
-      movement.id,
-      movement.company,
-      movement.created_by,
-      movement.updated_by,
-      movement.product_id,
-      movement.batch_id,
-      movement.quantity,
-      movement.unit_cost,
-      movement.selling_price,
-      movement.type,
-      movement.date,
-      movement.created_at,
-      movement.updated_at,
-    ]
-  );
-  await enqueueSync(db,{
-    model:"inventory_movements",
-    record_id:movement.id,
-    operation:"create",
-  })
+    if (!movement.company) {
+        throw new Error("Missing company context");
+    }
+
+    if (!movement.branch) {
+        throw new Error("No active branch selected");
+    }
+
+    await db.runAsync(
+        `
+        INSERT INTO inventory_movements (
+            id,
+            company,
+            branch,
+            created_by,
+            updated_by,
+            product_id,
+            batch_id,
+            quantity,
+            unit_cost,
+            selling_price,
+            type,
+            date,
+            created_at,
+            updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `,
+        [
+            movement.id,
+            movement.company,
+            movement.branch,
+            movement.created_by,
+            movement.updated_by,
+            movement.product_id,
+            movement.batch_id,
+            movement.quantity,
+            movement.unit_cost,
+            movement.selling_price,
+            movement.type,
+            movement.date,
+            movement.created_at,
+            movement.updated_at,
+        ]
+    );
+
+    await enqueueSync(db, {
+        model: "inventory_movements",
+        record_id: movement.id,
+        operation: "create",
+    });
 }
 
 export const restockProduct = async (db, productId, form) => {
   try {
-    const { company, user_id } = getActiveContextSync(db);
+    const { company, user_id, branch } = getActiveContextSync(db);
 
   const {
     stock_quantity,
@@ -253,6 +293,7 @@ export const restockProduct = async (db, productId, form) => {
   await upsertBatch(db, {
     id: batchId,
     company,
+    branch,
     created_by: user_id,
     updated_by: user_id,
 
@@ -273,7 +314,7 @@ export const restockProduct = async (db, productId, form) => {
   await upsertInventoryMovements(db, {
     id:movementId,
     company:company,
-
+    branch,
     created_by:user_id,
     updated_by:user_id,
 
@@ -296,233 +337,269 @@ export const restockProduct = async (db, productId, form) => {
 };
 
 export async function getProducts(
-  db,
-  {
-    selectedMonth = null,
-    search = "",
-    filter = "all",
-    sort = "newest",
-  } = {}
+    db,
+    {
+        selectedMonth = null,
+        search = "",
+        filter = "all",
+        sort = "newest",
+    } = {}
 ) {
-  const { company } = getActiveContextSync(db);
+    const { company, branch } = getActiveContextSync(db);
 
-  let sql = `
-    SELECT
-      p.id,
-      p.name,
-      p.sku,
-      p.selling_price,
-      p.cost_price,
-      p.minimum_quantity,
-      p.item_type,
-      p.unit,
-      p.created_at,
+    if (!company) {
+        return [];
+    }
 
-      COALESCE(
-        SUM(b.quantity_on_hand),
-        0
-      ) AS stock_quantity,
+    let branchCondition = "";
+    let params = [company];
 
-      COALESCE(
-        SUM(
-          b.quantity_on_hand * b.cost_price
-        ),
-        0
-      ) AS stock_value
+    if (branch) {
+        branchCondition = "AND b.branch = ?";
+        params.push(branch);
+    } else {
+        branchCondition = "AND b.branch IS NULL";
+    }
 
-    FROM products p
+    let sql = `
+        SELECT
+            p.id,
+            p.name,
+            p.sku,
+            p.selling_price,
+            p.cost_price,
+            p.minimum_quantity,
+            p.item_type,
+            p.unit,
+            p.created_at,
 
-    LEFT JOIN inventory_batches b
-      ON b.product_id = p.id
-      AND b.deleted_at IS NULL
-      AND b.company = ?
+            COALESCE(SUM(b.quantity_on_hand), 0) AS stock_quantity,
 
-    WHERE p.deleted_at IS NULL
-      AND p.company = ?
-  `;
+            COALESCE(
+                SUM(b.quantity_on_hand * b.cost_price),
+                0
+            ) AS stock_value
 
-  const params = [company, company];
+        FROM products p
 
-  // Search
-  if (search?.trim()) {
-    sql += `
-      AND (
-        p.name LIKE ?
-        OR p.barcode LIKE ?
-      )
+        LEFT JOIN inventory_batches b
+            ON b.product_id = p.id
+            AND b.deleted_at IS NULL
+            AND b.company = ?
+            ${branchCondition}
+
+        WHERE p.deleted_at IS NULL
+            AND p.company = ?
     `;
 
-    params.push(
-      `%${search.trim()}%`,
-      `%${search.trim()}%`
-    );
-  }
+    params.push(company);
 
-  if (filter === "products") {
-    sql += ` AND p.item_type = 'product' `;
-  }
+    // Search
+    if (search?.trim()) {
+        sql += `
+            AND (
+                p.name LIKE ?
+                OR p.barcode LIKE ?
+            )
+        `;
 
-  if (filter === "services") {
-    sql += ` AND p.item_type = 'service' `;
-  }
+        params.push(
+            `%${search.trim()}%`,
+            `%${search.trim()}%`
+        );
+    }
 
-  // Grouping
-  sql += `
-    GROUP BY p.id
-  `;
+    if (filter === "products") {
+        sql += ` AND p.item_type = 'product' `;
+    }
 
-  // Filters
-  switch (filter) {
-    case "low_stock":
-      sql += `
-        HAVING stock_quantity > 0
-        AND stock_quantity <= minimum_quantity
-      `;
-      break;
+    if (filter === "services") {
+        sql += ` AND p.item_type = 'service' `;
+    }
 
-    case "out_of_stock":
-      sql += `
-        HAVING stock_quantity <= 0
-      `;
-      break;
+    // Grouping
+    sql += ` GROUP BY p.id `;
 
-    case "expiring_soon":
-      sql += `
-        HAVING EXISTS (
-          SELECT 1
-          FROM inventory_batches b2
-          WHERE b2.product_id = p.id
-            AND b2.company = ?
-            AND b2.deleted_at IS NULL
-            AND b2.quantity_on_hand > 0
-            AND b2.expiry_date IS NOT NULL
-            AND date(b2.expiry_date) >= date('now')
-            AND date(b2.expiry_date) <= date('now', '+30 days')
-        )
-      `;
-      params.push(company);
-      break;
+    // Filters
+    switch (filter) {
+        case "low_stock":
+            sql += `
+                HAVING stock_quantity > 0
+                    AND stock_quantity <= minimum_quantity
+            `;
+            break;
 
-    case "expired":
-      sql += `
-        HAVING EXISTS (
-          SELECT 1
-          FROM inventory_batches b2
-          WHERE b2.product_id = p.id
-            AND b2.company = ?
-            AND b2.deleted_at IS NULL
-            AND b2.quantity_on_hand > 0
-            AND b2.expiry_date IS NOT NULL
-            AND date(b2.expiry_date) < date('now')
-        )
-      `;
-      params.push(company);
-      break;
+        case "out_of_stock":
+            sql += ` HAVING stock_quantity <= 0 `;
+            break;
 
-    default:
-      break;
-  }
+        case "expiring_soon":
+            sql += `
+                HAVING EXISTS (
+                    SELECT 1
+                    FROM inventory_batches b2
+                    WHERE b2.product_id = p.id
+                        AND b2.company = ?
+                        AND b2.deleted_at IS NULL
+                        AND b2.quantity_on_hand > 0
+                        AND b2.expiry_date IS NOT NULL
+                        AND date(b2.expiry_date) >= date('now')
+                        AND date(b2.expiry_date) <= date('now', '+30 days')
+                        ${branch ? "AND b2.branch = ?" : "AND b2.branch IS NULL"}
+                )
+            `;
+            params.push(company);
 
-  // Sorting
-  switch (sort) {
-    case "oldest":
-      sql += `
-        ORDER BY datetime(p.created_at) ASC
-      `;
-      break;
+            if (branch) params.push(branch);
+            break;
 
-    case "high_stock":
-      sql += `
-        ORDER BY stock_quantity DESC
-      `;
-      break;
+        case "expired":
+            sql += `
+                HAVING EXISTS (
+                    SELECT 1
+                    FROM inventory_batches b2
+                    WHERE b2.product_id = p.id
+                        AND b2.company = ?
+                        AND b2.deleted_at IS NULL
+                        AND b2.quantity_on_hand > 0
+                        AND b2.expiry_date IS NOT NULL
+                        AND date(b2.expiry_date) < date('now')
+                        ${branch ? "AND b2.branch = ?" : "AND b2.branch IS NULL"}
+                )
+            `;
+            params.push(company);
 
-    case "low_stock":
-      sql += `
-        ORDER BY stock_quantity ASC
-      `;
-      break;
+            if (branch) params.push(branch);
+            break;
 
-    case "price_high":
-      sql += `
-        ORDER BY p.selling_price DESC
-      `;
-      break;
+        default:
+            break;
+    }
 
-    case "price_low":
-      sql += `
-        ORDER BY p.selling_price ASC
-      `;
-      break;
+    // Sorting
+    switch (sort) {
+        case "oldest":
+            sql += ` ORDER BY datetime(p.created_at) ASC `;
+            break;
 
-    case "newest":
-    default:
-      sql += `
-        ORDER BY datetime(p.created_at) DESC
-      `;
-      break;
-  }
+        case "high_stock":
+            sql += ` ORDER BY stock_quantity DESC `;
+            break;
 
-  return await db.getAllAsync(sql, params);
+        case "low_stock":
+            sql += ` ORDER BY stock_quantity ASC `;
+            break;
+
+        case "price_high":
+            sql += ` ORDER BY p.selling_price DESC `;
+            break;
+
+        case "price_low":
+            sql += ` ORDER BY p.selling_price ASC `;
+            break;
+
+        case "newest":
+        default:
+            sql += ` ORDER BY datetime(p.created_at) DESC `;
+            break;
+    }
+
+    return db.getAllAsync(sql, params);
 }
 
 export async function getProductById(db, id) {
-  const { company } = getActiveContextSync();
+    const { company, branch } = getActiveContextSync();
 
-  const product = await db.getFirstAsync(
-    `
-    SELECT 
-      p.id,
-      p.name,
-      p.barcode,
-      p.sku,
-      p.cost_price,
-      p.selling_price,
-      p.minimum_quantity,
-      p.item_type,
-      p.unit,
-      p.created_at,
+    if (!company) {
+        return null;
+    }
 
-      -- STOCK from batches (source of truth)
-      COALESCE(SUM(b.quantity_on_hand), 0) AS stock_quantity,
+    const branchCondition = branch
+        ? "AND b.branch = ?"
+        : "AND b.branch IS NULL";
 
-      -- STOCK VALUE from batches
-      COALESCE(SUM(
-        b.quantity_on_hand * b.cost_price
-      ), 0) AS stock_value
+    const params = branch
+        ? [company, branch, id, company]
+        : [company, id, company];
 
-    FROM products p
+    const product = await db.getFirstAsync(
+        `
+        SELECT
+            p.id,
+            p.name,
+            p.barcode,
+            p.sku,
+            p.cost_price,
+            p.selling_price,
+            p.minimum_quantity,
+            p.item_type,
+            p.unit,
+            p.created_at,
 
-    LEFT JOIN inventory_batches b
-      ON b.product_id = p.id
-      AND b.deleted_at IS NULL
-      AND b.company = ?
+            COALESCE(SUM(b.quantity_on_hand), 0) AS stock_quantity,
 
-    WHERE p.id = ?
-      AND p.deleted_at IS NULL
-      AND p.company = ?
+            COALESCE(
+                SUM(b.quantity_on_hand * b.cost_price),
+                0
+            ) AS stock_value
 
-    GROUP BY p.id
-    LIMIT 1
-    `,
-    [company, id, company]
-  );
+        FROM products p
 
-  return product;
+        LEFT JOIN inventory_batches b
+            ON b.product_id = p.id
+            AND b.deleted_at IS NULL
+            AND b.company = ?
+            ${branchCondition}
+
+        WHERE p.id = ?
+            AND p.deleted_at IS NULL
+            AND p.company = ?
+
+        GROUP BY p.id
+        LIMIT 1
+        `,
+        params
+    );
+
+    return product;
 }
 
 export async function getProductBatches(db, productId) {
-  return await db.getAllAsync(
-    `
-    SELECT *
-    FROM inventory_batches
-    WHERE product_id = ?
-      AND deleted_at IS NULL
-      AND quantity_on_hand > 0
-    ORDER BY purchase_date ASC, created_at ASC
-    `,
-    [productId]
-  );
+    const { company, branch } = getActiveContextSync();
+
+    if (!company) {
+        return [];
+    }
+
+    if (!branch) {
+        return db.getAllAsync(
+            `
+            SELECT *
+            FROM inventory_batches
+            WHERE product_id = ?
+                AND company = ?
+                AND branch IS NULL
+                AND deleted_at IS NULL
+                AND quantity_on_hand > 0
+            ORDER BY purchase_date ASC, created_at ASC
+            `,
+            [productId, company]
+        );
+    }
+
+    return db.getAllAsync(
+        `
+        SELECT *
+        FROM inventory_batches
+        WHERE product_id = ?
+            AND company = ?
+            AND (branch IS NULL OR branch = ?)
+            AND deleted_at IS NULL
+            AND quantity_on_hand > 0
+        ORDER BY purchase_date ASC, created_at ASC
+        `,
+        [productId, company, branch]
+    );
 }
 
 export async function deleteProduct(db, id) {
@@ -554,702 +631,672 @@ export async function deleteProduct(db, id) {
 }
 
 export function buildFIFO(movements) {
-  const batches = [];
+    const batches = [];
 
-  for (const m of movements) {
-    const qty = Number(m.quantity);
+    for (const m of movements) {
+        const qty = Number(m.quantity);
 
-    // -----------------------
-    // 1️⃣ PURCHASE → creates stock
-    // -----------------------
-    if (m.type === "purchase") {
-      if (qty <= 0) continue;
-      batches.push({
-        source_id: m.id,
-        product_id: m.product_id,
-        quantity_remaining: qty,
-        cost_price: Number(m.unit_cost || 0),
-        selling_price: Number(m.selling_price || 0),
-        date: m.date,
-      });
-    }
+        if (m.type === "purchase") {
+            if (qty <= 0) continue;
 
-    // -----------------------
-    // 2️⃣ SALE → consumes stock FIFO
-    // -----------------------
-    else if (m.type === "sale") {
-      let remainingToDeduct = Math.abs(qty);
-
-      for (const batch of batches) {
-        if (remainingToDeduct <= 0) break;
-        if (batch.quantity_remaining <= 0) continue;
-
-        const take = Math.min(batch.quantity_remaining, remainingToDeduct);
-
-        batch.quantity_remaining -= take;
-        remainingToDeduct -= take;
-      }
-
-      // If you want strict validation, uncomment:
-      // if (remainingToDeduct > 0) {
-      //   throw new Error("Insufficient stock during FIFO build");
-      // }
-    }
-
-    // -----------------------
-    // 3️⃣ ADJUSTMENT → can add or remove stock
-    // -----------------------
-    else if (m.type === "adjustment") {
-      if (qty > 0) {
-        // stock increase
-        batches.push({
-          source_id: m.id,
-          product_id: m.product_id,
-          quantity_remaining: qty,
-          cost_price: Number(m.unit_cost || 0),
-          selling_price: Number(m.selling_price || 0),
-          date: m.date,
-        });
-      } else {
-        // stock decrease
-        let remainingToDeduct = Math.abs(qty);
-
-        for (const batch of batches) {
-          if (remainingToDeduct <= 0) break;
-          if (batch.quantity_remaining <= 0) continue;
-
-          const take = Math.min(batch.quantity_remaining, remainingToDeduct);
-
-          batch.quantity_remaining -= take;
-          remainingToDeduct -= take;
+            batches.push({
+                source_id: m.id,
+                product_id: m.product_id,
+                branch: m.branch,
+                quantity_remaining: qty,
+                cost_price: Number(m.unit_cost || 0),
+                selling_price: Number(m.selling_price || 0),
+                date: m.date,
+            });
         }
-      }
-    }
-  }
 
-  // -----------------------
-  // 4️⃣ return only active stock
-  // -----------------------
-  return batches.filter(b => b.quantity_remaining > 0);
+        else if (m.type === "sale") {
+            let remainingToDeduct = Math.abs(qty);
+
+            for (const batch of batches) {
+                if (remainingToDeduct <= 0) break;
+                if (batch.quantity_remaining <= 0) continue;
+
+                const take = Math.min(
+                    batch.quantity_remaining,
+                    remainingToDeduct
+                );
+
+                batch.quantity_remaining -= take;
+                remainingToDeduct -= take;
+            }
+        }
+
+        else if (m.type === "adjustment") {
+            if (qty > 0) {
+                batches.push({
+                    source_id: m.id,
+                    product_id: m.product_id,
+                    branch: m.branch,
+                    quantity_remaining: qty,
+                    cost_price: Number(m.unit_cost || 0),
+                    selling_price: Number(m.selling_price || 0),
+                    date: m.date,
+                });
+            } else {
+                let remainingToDeduct = Math.abs(qty);
+
+                for (const batch of batches) {
+                    if (remainingToDeduct <= 0) break;
+                    if (batch.quantity_remaining <= 0) continue;
+
+                    const take = Math.min(
+                        batch.quantity_remaining,
+                        remainingToDeduct
+                    );
+
+                    batch.quantity_remaining -= take;
+                    remainingToDeduct -= take;
+                }
+            }
+        }
+    }
+
+    return batches.filter(b => b.quantity_remaining > 0);
 }
 
 export async function getTotalStockValue(db) {
-  const {company} = getActiveContextSync()
+    const { company, branch } = getActiveContextSync();
 
-  const movements = await db.getAllAsync(
-    `
-    SELECT m.*
-    FROM inventory_movements m
-    INNER JOIN products p
-      ON p.id = m.product_id
-    WHERE m.deleted_at IS NULL
-      AND m.company = ?
-      AND p.deleted_at IS NULL
-      AND p.company = ?
-    ORDER BY m.product_id, m.created_at ASC
-    `,[company,company]
-  );
-
-  const grouped = {};
-
-  for (const m of movements) {
-    if (!grouped[m.product_id]) grouped[m.product_id] = [];
-    grouped[m.product_id].push(m);
-  }
-
-  let total = 0;
-
-  for (const productId in grouped) {
-    const batches = buildFIFO(grouped[productId]);
-
-    for (const b of batches) {
-      total += b.quantity_remaining * b.cost_price;
+    if (!company) {
+        return { stock_value: 0 };
     }
-  }
 
-  return { stock_value: total };
+    let branchCondition = "";
+    const params = [company, company];
+
+    if (branch) {
+        branchCondition = "AND m.branch = ?";
+        params.push(branch);
+    } else {
+        branchCondition = "AND m.branch IS NULL";
+    }
+
+    const movements = await db.getAllAsync(
+        `
+        SELECT m.*
+        FROM inventory_movements m
+        INNER JOIN products p
+            ON p.id = m.product_id
+        WHERE m.deleted_at IS NULL
+            AND m.company = ?
+            ${branchCondition}
+            AND p.deleted_at IS NULL
+            AND p.company = ?
+        ORDER BY m.product_id, m.date ASC, m.created_at ASC
+        `,
+        params
+    );
+
+    const grouped = {};
+
+    for (const m of movements) {
+        if (!grouped[m.product_id]) {
+            grouped[m.product_id] = [];
+        }
+
+        grouped[m.product_id].push(m);
+    }
+
+    let total = 0;
+
+    for (const productId in grouped) {
+        const batches = buildFIFO(grouped[productId]);
+
+        for (const batch of batches) {
+            total += batch.quantity_remaining * batch.cost_price;
+        }
+    }
+
+    return { stock_value: total };
 }
 
-export async function getInventoryInsights(db,{timeState}) {
-  const { company } = getActiveContextSync(db);
+export async function getInventoryInsights(db, { timeState }) {
+    const { company, branch } = getActiveContextSync(db);
 
-  const { startDate, endDate } = normalizeRange(timeState);
-  console.log(timeState,startDate,endDate,"hello dates 123...")
+    if (!company) {
+        return {
+            overview: {
+                products: 0,
+                unitsInStock: 0,
+                stockValue: 0,
+                unitsSold: 0,
+                salesValue: 0,
+            },
+            inventory: {
+                lowStock: 0,
+                outOfStock: 0,
+                expiringSoon: 0,
+                expired: 0,
+            },
+            movement: {
+                fastMoving: [],
+                normalMoving: [],
+                slowMoving: [],
+                noMovement: [],
+            },
+        };
+    }
 
+    const { startDate, endDate } = normalizeRange(timeState);
 
-  const inventory = await db.getFirstAsync(
-    `
-    SELECT
-      COUNT(*) AS products_count,
+    // Branch filtering
+    const batchBranchCondition = branch
+        ? "AND b.branch = ?"
+        : "AND b.branch IS NULL";
 
-      COALESCE(
-        SUM(stock_quantity),
-        0
-      ) AS units_in_stock,
+    const movementBranchCondition = branch
+        ? "AND m.branch = ?"
+        : "AND m.branch IS NULL";
 
-      COALESCE(
-        SUM(stock_value),
-        0
-      ) AS stock_value,
+    const saleBranchCondition = branch
+        ? "AND s.branch = ?"
+        : "AND s.branch IS NULL";
 
-      COALESCE(
-        SUM(
-          CASE
-            WHEN stock_quantity > 0
-              AND stock_quantity <= minimum_quantity
-            THEN 1
-            ELSE 0
-          END
-        ),
-        0
-      ) AS low_stock,
+    const batchParams = branch ? [company, branch] : [company];
+    const movementParams = branch
+        ? [company, branch, startDate, endDate]
+        : [company, startDate, endDate];
 
-      COALESCE(
-        SUM(
-          CASE
-            WHEN stock_quantity <= 0
-            THEN 1
-            ELSE 0
-          END
-        ),
-        0
-      ) AS out_of_stock
+    /*
+     * ---------------------------------------------------------
+     * INVENTORY OVERVIEW
+     * ---------------------------------------------------------
+     */
 
-    FROM (
-      SELECT
-        p.id,
-        p.minimum_quantity,
+    const inventory = await db.getFirstAsync(
+        `
+        SELECT
+            COUNT(*) AS products_count,
 
-        COALESCE(
-          (
-            SELECT SUM(b.quantity_on_hand)
-            FROM inventory_batches b
-            WHERE b.product_id = p.id
-              AND b.company = ?
-              AND b.deleted_at IS NULL
-          ),
-          0
-        ) AS stock_quantity,
+            COALESCE(SUM(stock_quantity), 0) AS units_in_stock,
+            COALESCE(SUM(stock_value), 0) AS stock_value,
 
-        COALESCE(
-          (
-            SELECT SUM(
-              b.quantity_on_hand * b.cost_price
-            )
-            FROM inventory_batches b
-            WHERE b.product_id = p.id
-              AND b.company = ?
-              AND b.deleted_at IS NULL
-          ),
-          0
-        ) AS stock_value
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN stock_quantity > 0
+                            AND stock_quantity <= minimum_quantity
+                        THEN 1 ELSE 0
+                    END
+                ), 0
+            ) AS low_stock,
 
-      FROM products p
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN stock_quantity <= 0
+                        THEN 1 ELSE 0
+                    END
+                ), 0
+            ) AS out_of_stock
 
-      WHERE p.company = ?
-        AND p.deleted_at IS NULL
-        AND p.item_type = 'product'
-    )
-    `,
-    [company, company, company]
-  );
+        FROM (
+            SELECT
+                p.id,
+                p.minimum_quantity,
 
-  /*
-   * ---------------------------------------------------------
-   * SALES OVER SELECTED PERIOD
-   * ---------------------------------------------------------
-   */
+                COALESCE(
+                    (
+                        SELECT SUM(b.quantity_on_hand)
+                        FROM inventory_batches b
+                        WHERE b.product_id = p.id
+                            AND b.company = ?
+                            ${batchBranchCondition}
+                            AND b.deleted_at IS NULL
+                    ), 0
+                ) AS stock_quantity,
 
-  const sales = await db.getFirstAsync(
-  `
-  SELECT
+                COALESCE(
+                    (
+                        SELECT SUM(b.quantity_on_hand * b.cost_price)
+                        FROM inventory_batches b
+                        WHERE b.product_id = p.id
+                            AND b.company = ?
+                            ${batchBranchCondition}
+                            AND b.deleted_at IS NULL
+                    ), 0
+                ) AS stock_value
 
-    COALESCE(
-      SUM(ABS(si.quantity)),
-      0
-    ) AS units_sold,
+            FROM products p
 
-    COALESCE(
-      SUM(
-        ABS(si.quantity) * COALESCE(si.price, 0)
-      ),
-      0
-    ) AS sales_value,
-
-    COALESCE(
-      SUM(
-        ABS(si.quantity) * COALESCE(si.cost_price, 0)
-      ),
-      0
-    ) AS cost_value
-
-  FROM sale_items si
-
-  JOIN sales s
-    ON s.id = si.sale_id
-    AND s.company = si.company
-    AND s.deleted_at IS NULL
-
-  WHERE si.company = ?
-    AND si.deleted_at IS NULL
-    AND si.item_type = 'product'
-    AND s.date >= ?
-    AND s.date < ?
-  `,
-  [company, startDate, endDate]
-);
-
-  /*
-   * ---------------------------------------------------------
-   * FAST / SLOW / NO MOVEMENT
-   *
-   * We first calculate sales per product.
-   * ---------------------------------------------------------
-   */
-
-  const movement = await db.getAllAsync(
-    `
-    SELECT
-      p.id,
-      p.name,
-      p.sku,
-      p.selling_price,
-      p.cost_price,
-
-      COALESCE(
-        (
-          SELECT SUM(ABS(m.quantity))
-          FROM inventory_movements m
-          WHERE m.product_id = p.id
-            AND m.company = ?
-            AND m.type = 'sale'
-            AND m.deleted_at IS NULL
-            AND m.date >= ?
-            AND m.date < ?
-        ),
-        0
-      ) AS units_sold,
-
-      COALESCE(
-        (
-          SELECT SUM(
-            ABS(m.quantity) * COALESCE(m.selling_price, 0)
-          )
-          FROM inventory_movements m
-          WHERE m.product_id = p.id
-            AND m.company = ?
-            AND m.type = 'sale'
-            AND m.deleted_at IS NULL
-            AND m.date >= ?
-            AND m.date < ?
-        ),
-        0
-      ) AS sales_value,
-
-      COALESCE(
-        (
-          SELECT SUM(b.quantity_on_hand)
-          FROM inventory_batches b
-          WHERE b.product_id = p.id
-            AND b.company = ?
-            AND b.deleted_at IS NULL
-        ),
-        0
-      ) AS stock_quantity
-
-    FROM products p
-
-    WHERE p.company = ?
-      AND p.deleted_at IS NULL
-      AND p.item_type = 'product'
-
-    ORDER BY units_sold DESC
-    `,
-    [
-      company,
-      startDate,
-      endDate,
-
-      company,
-      startDate,
-      endDate,
-
-      company,
-
-      company,
-    ]
-  );
-
-  /*
-   * ---------------------------------------------------------
-   * CLASSIFY MOVEMENT
-   * ---------------------------------------------------------
-   */
-
-  const productsWithSales = movement.filter(
-    product => Number(product.units_sold) > 0
-  );
-
-  const productsWithoutSales = movement.filter(
-    product => Number(product.units_sold) <= 0
-  );
-
-  /*
-   *
-   * Top 20%     = fast moving
-   * Bottom 20%  = slow moving
-   * Middle       = normal
-   */
-
-  const totalMoving = productsWithSales.length;
-
-  let fastMoving = [];
-  let slowMoving = [];
-  let normalMoving = [];
-
-  if (totalMoving > 0) {
-    const fastCount = Math.max(
-      1,
-      Math.ceil(totalMoving * 0.2)
+            WHERE p.company = ?
+                AND p.deleted_at IS NULL
+                AND p.item_type = 'product'
+        )
+        `,
+        [
+            ...batchParams,
+            ...batchParams,
+            company,
+        ]
     );
 
-    const slowCount = Math.max(
-      1,
-      Math.ceil(totalMoving * 0.2)
+    /*
+     * ---------------------------------------------------------
+     * SALES OVER SELECTED PERIOD
+     * ---------------------------------------------------------
+     */
+
+    const sales = await db.getFirstAsync(
+        `
+        SELECT
+            COALESCE(SUM(ABS(si.quantity)), 0) AS units_sold,
+
+            COALESCE(
+                SUM(ABS(si.quantity) * COALESCE(si.price, 0)), 0
+            ) AS sales_value,
+
+            COALESCE(
+                SUM(ABS(si.quantity) * COALESCE(si.cost_price, 0)), 0
+            ) AS cost_value
+
+        FROM sale_items si
+
+        JOIN sales s
+            ON s.id = si.sale_id
+            AND s.company = si.company
+            AND s.deleted_at IS NULL
+
+        WHERE si.company = ?
+            AND si.deleted_at IS NULL
+            AND si.item_type = 'product'
+            AND s.date >= ?
+            AND s.date < ?
+            ${saleBranchCondition}
+        `,
+        branch
+            ? [company, startDate, endDate, branch]
+            : [company, startDate, endDate]
     );
 
-    fastMoving = productsWithSales.slice(
-      0,
-      fastCount
+    /*
+     * ---------------------------------------------------------
+     * FAST / SLOW / NO MOVEMENT
+     * ---------------------------------------------------------
+     */
+
+    const movement = await db.getAllAsync(
+        `
+        SELECT
+            p.id,
+            p.name,
+            p.sku,
+            p.selling_price,
+            p.cost_price,
+
+            COALESCE(
+                (
+                    SELECT SUM(ABS(m.quantity))
+                    FROM inventory_movements m
+                    WHERE m.product_id = p.id
+                        AND m.company = ?
+                        AND m.type = 'sale'
+                        AND m.deleted_at IS NULL
+                        AND m.date >= ?
+                        AND m.date < ?
+                        ${branch ? "AND m.branch = ?" : "AND m.branch IS NULL"}
+                ), 0
+            ) AS units_sold,
+
+            COALESCE(
+                (
+                    SELECT SUM(
+                        ABS(m.quantity) * COALESCE(m.selling_price, 0)
+                    )
+                    FROM inventory_movements m
+                    WHERE m.product_id = p.id
+                        AND m.company = ?
+                        AND m.type = 'sale'
+                        AND m.deleted_at IS NULL
+                        AND m.date >= ?
+                        AND m.date < ?
+                        ${branch ? "AND m.branch = ?" : "AND m.branch IS NULL"}
+                ), 0
+            ) AS sales_value,
+
+            COALESCE(
+                (
+                    SELECT SUM(b.quantity_on_hand)
+                    FROM inventory_batches b
+                    WHERE b.product_id = p.id
+                        AND b.company = ?
+                        ${batchBranchCondition}
+                        AND b.deleted_at IS NULL
+                ), 0
+            ) AS stock_quantity
+
+        FROM products p
+
+        WHERE p.company = ?
+            AND p.deleted_at IS NULL
+            AND p.item_type = 'product'
+
+        ORDER BY units_sold DESC
+        `,
+        [
+            company,
+            startDate,
+            endDate,
+            ...(branch ? [branch] : []),
+
+            company,
+            startDate,
+            endDate,
+            ...(branch ? [branch] : []),
+
+            ...batchParams,
+
+            company,
+        ]
     );
 
-    slowMoving = productsWithSales.slice(
-      Math.max(
-        fastCount,
-        totalMoving - slowCount
-      )
+    /*
+     * ---------------------------------------------------------
+     * CLASSIFY MOVEMENT
+     * ---------------------------------------------------------
+     */
+
+    const productsWithSales = movement.filter(
+        product => Number(product.units_sold) > 0
     );
 
-    normalMoving = productsWithSales.slice(
-      fastCount,
-      totalMoving - slowCount
+    const productsWithoutSales = movement.filter(
+        product => Number(product.units_sold) <= 0
     );
-  }
 
-  /*
-   * ---------------------------------------------------------
-   * EXPIRY HEALTH
-   * ---------------------------------------------------------
-   */
+    const totalMoving = productsWithSales.length;
 
-  const expiry = await db.getFirstAsync(
-    `
-    SELECT
+    let fastMoving = [];
+    let slowMoving = [];
+    let normalMoving = [];
 
-      COALESCE(
-        SUM(
-          CASE
-            WHEN expiry_date IS NOT NULL
-              AND quantity_on_hand > 0
-              AND date(expiry_date) >= date('now')
-              AND date(expiry_date) <= date('now', '+30 days')
-            THEN 1
-            ELSE 0
-          END
-        ),
-        0
-      ) AS expiring_soon,
+    if (totalMoving > 0) {
+        const fastCount = Math.max(
+            1,
+            Math.ceil(totalMoving * 0.2)
+        );
 
-      COALESCE(
-        SUM(
-          CASE
-            WHEN expiry_date IS NOT NULL
-              AND quantity_on_hand > 0
-              AND date(expiry_date) < date('now')
-            THEN 1
-            ELSE 0
-          END
-        ),
-        0
-      ) AS expired
+        const slowCount = Math.max(
+            1,
+            Math.ceil(totalMoving * 0.2)
+        );
 
-    FROM inventory_batches
+        fastMoving = productsWithSales.slice(0, fastCount);
 
-    WHERE company = ?
-      AND deleted_at IS NULL
-    `,
-    [company]
-  );
+        slowMoving = productsWithSales.slice(
+            Math.max(fastCount, totalMoving - slowCount)
+        );
 
-  /*
-   * ---------------------------------------------------------
-   * RETURN
-   * ---------------------------------------------------------
-   */
+        normalMoving = productsWithSales.slice(
+            fastCount,
+            totalMoving - slowCount
+        );
+    }
 
-  console.log(sales,"hello sales")
+    /*
+     * ---------------------------------------------------------
+     * EXPIRY HEALTH
+     * ---------------------------------------------------------
+     */
 
-  return {
-    overview: {
-      products: Number(inventory?.products_count || 0),
-      unitsInStock: Number(inventory?.units_in_stock || 0),
-      stockValue: Number(inventory?.stock_value || 0),
+    const expiry = await db.getFirstAsync(
+        `
+        SELECT
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN expiry_date IS NOT NULL
+                            AND quantity_on_hand > 0
+                            AND date(expiry_date) >= date('now')
+                            AND date(expiry_date) <= date('now', '+30 days')
+                        THEN 1 ELSE 0
+                    END
+                ), 0
+            ) AS expiring_soon,
 
-      unitsSold: Number(sales?.units_sold || 0),
-      salesValue: Number(sales?.sales_value || 0),
-    },
+            COALESCE(
+                SUM(
+                    CASE
+                        WHEN expiry_date IS NOT NULL
+                            AND quantity_on_hand > 0
+                            AND date(expiry_date) < date('now')
+                        THEN 1 ELSE 0
+                    END
+                ), 0
+            ) AS expired
 
-    inventory: {
-      lowStock: Number(inventory?.low_stock || 0),
-      outOfStock: Number(inventory?.out_of_stock || 0),
-      expiringSoon: Number(expiry?.expiring_soon || 0),
-      expired: Number(expiry?.expired || 0),
-    },
+        FROM inventory_batches
 
-    movement: {
-      fastMoving,
-      normalMoving,
-      slowMoving,
-      noMovement: productsWithoutSales,
-    },
-  };
+        WHERE company = ?
+            ${batchBranchCondition}
+            AND deleted_at IS NULL
+        `,
+        batchParams
+    );
+
+    /*
+     * ---------------------------------------------------------
+     * RETURN
+     * ---------------------------------------------------------
+     */
+
+    return {
+        overview: {
+            products: Number(inventory?.products_count || 0),
+            unitsInStock: Number(inventory?.units_in_stock || 0),
+            stockValue: Number(inventory?.stock_value || 0),
+
+            unitsSold: Number(sales?.units_sold || 0),
+            salesValue: Number(sales?.sales_value || 0),
+        },
+
+        inventory: {
+            lowStock: Number(inventory?.low_stock || 0),
+            outOfStock: Number(inventory?.out_of_stock || 0),
+            expiringSoon: Number(expiry?.expiring_soon || 0),
+            expired: Number(expiry?.expired || 0),
+        },
+
+        movement: {
+            fastMoving,
+            normalMoving,
+            slowMoving,
+            noMovement: productsWithoutSales,
+        },
+    };
 }
 
 export async function getInventoryMovementProducts(
-  db,
-  {
-    timeState,
-    filter = "all",
-    sort = "fast_moving",
-    search = "",
-  } = {}
-) {
-  const { company } = getActiveContextSync(db);
-
-  const { startDate, endDate } = normalizeRange(timeState);
-
-  if (!startDate || !endDate) {
-    throw new Error("Invalid time range");
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * SEARCH
-   * ---------------------------------------------------------
-   */
-
-  let searchClause = "";
-  const searchParams = [];
-
-  if (search?.trim()) {
-    const value = `%${search.trim()}%`;
-
-    searchClause = `
-      AND (
-        p.name LIKE ?
-        OR p.sku LIKE ?
-        OR p.barcode LIKE ?
-      )
-    `;
-
-    searchParams.push(
-      value,
-      value,
-      value
-    );
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * FILTER
-   * ---------------------------------------------------------
-   *
-   * All:
-   *   Return every product.
-   *
-   * No movement:
-   *   Return products that sold zero units during the
-   *   selected period.
-   */
-
-  let filterClause = "";
-
-  if (filter === "no_movement") {
-    filterClause = `
-      AND COALESCE(m.units_sold, 0) = 0
-    `;
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * SORT
-   * ---------------------------------------------------------
-   */
-
-  let orderClause = `
-    ORDER BY
-      COALESCE(m.units_sold, 0) DESC,
-      p.name COLLATE NOCASE ASC
-  `;
-
-  if (sort === "slow_moving") {
-    /*
-     * Slow moving means:
-     * - Product has at least one sale
-     * - Lowest number of units sold first
-     */
-
-    if (filter !== "no_movement") {
-      filterClause += `
-        AND COALESCE(m.units_sold, 0) > 0
-      `;
-    }
-
-    orderClause = `
-      ORDER BY
-        COALESCE(m.units_sold, 0) ASC,
-        p.name COLLATE NOCASE ASC
-    `;
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * QUERY
-   * ---------------------------------------------------------
-   */
-
-  const query = `
-    SELECT
-
-      p.id,
-      p.name,
-      p.sku,
-      p.barcode,
-      p.selling_price,
-      p.cost_price,
-
-      COALESCE(
-        m.units_sold,
-        0
-      ) AS units_sold,
-
-      COALESCE(
-        m.sales_value,
-        0
-      ) AS sales_value,
-
-      COALESCE(
-        b.stock_quantity,
-        0
-      ) AS stock_quantity
-
-    FROM products p
-
-    LEFT JOIN (
-      SELECT
-        product_id,
-
-        SUM(
-          ABS(quantity)
-        ) AS units_sold,
-
-        SUM(
-          ABS(quantity) *
-          COALESCE(selling_price, 0)
-        ) AS sales_value
-
-      FROM inventory_movements
-
-      WHERE company = ?
-        AND type = 'sale'
-        AND deleted_at IS NULL
-        AND date >= ?
-        AND date < ?
-
-      GROUP BY product_id
-
-    ) m
-      ON m.product_id = p.id
-
-    /*
-     * -------------------------------------------------------
-     * CURRENT STOCK
-     * -------------------------------------------------------
-     */
-
-    LEFT JOIN (
-      SELECT
-        product_id,
-
-        SUM(
-          quantity_on_hand
-        ) AS stock_quantity
-
-      FROM inventory_batches
-
-      WHERE company = ?
-        AND deleted_at IS NULL
-
-      GROUP BY product_id
-
-    ) b
-      ON b.product_id = p.id
-
-    /*
-     * -------------------------------------------------------
-     * PRODUCTS
-     * -------------------------------------------------------
-     */
-
-    WHERE p.company = ?
-      AND p.deleted_at IS NULL
-      AND p.item_type = 'product'
-
-      ${searchClause}
-
-      ${filterClause}
-
-    ${orderClause}
-  `;
-
-  const params = [
-    // Movement
-    company,
-    startDate,
-    endDate,
-
-    // Stock
-    company,
-
-    // Products
-    company,
-
-    // Search
-    ...searchParams,
-  ];
-
-  console.log(
-    "Inventory movement query:",
+    db,
     {
-      timeState,
-      startDate,
-      endDate,
-      filter,
-      sort,
-      search,
-      params,
+        timeState,
+        filter = "all",
+        sort = "fast_moving",
+        search = "",
+    } = {}
+) {
+    const { company, branch } = getActiveContextSync(db);
+
+    if (!company) return [];
+
+    const { startDate, endDate } = normalizeRange(timeState);
+
+    if (!startDate || !endDate) {
+        throw new Error("Invalid time range");
     }
-  );
 
-  const products = await db.getAllAsync(
-    query,
-    params
-  );
+    /*
+     * ---------------------------------------------------------
+     * BRANCH FILTERING
+     * ---------------------------------------------------------
+     */
 
-  console.log(
-    "Inventory movement products:",
-    products.length
-  );
+    const movementBranchCondition = branch
+        ? "AND branch = ?"
+        : "AND branch IS NULL";
 
-  return products;
+    const batchBranchCondition = branch
+        ? "AND branch = ?"
+        : "AND branch IS NULL";
+
+    /*
+     * ---------------------------------------------------------
+     * SEARCH
+     * ---------------------------------------------------------
+     */
+
+    let searchClause = "";
+    const searchParams = [];
+
+    if (search?.trim()) {
+        const value = `%${search.trim()}%`;
+
+        searchClause = `
+            AND (
+                p.name LIKE ?
+                OR p.sku LIKE ?
+                OR p.barcode LIKE ?
+            )
+        `;
+
+        searchParams.push(value, value, value);
+    }
+
+    /*
+     * ---------------------------------------------------------
+     * FILTER
+     * ---------------------------------------------------------
+     */
+
+    let filterClause = "";
+
+    if (filter === "no_movement") {
+        filterClause = `
+            AND COALESCE(m.units_sold, 0) = 0
+        `;
+    }
+
+    /*
+     * ---------------------------------------------------------
+     * SORT
+     * ---------------------------------------------------------
+     */
+
+    let orderClause = `
+        ORDER BY
+            COALESCE(m.units_sold, 0) DESC,
+            p.name COLLATE NOCASE ASC
+    `;
+
+    if (sort === "slow_moving") {
+        if (filter !== "no_movement") {
+            filterClause += `
+                AND COALESCE(m.units_sold, 0) > 0
+            `;
+        }
+
+        orderClause = `
+            ORDER BY
+                COALESCE(m.units_sold, 0) ASC,
+                p.name COLLATE NOCASE ASC
+        `;
+    }
+
+    /*
+     * ---------------------------------------------------------
+     * QUERY
+     * ---------------------------------------------------------
+     */
+
+    const query = `
+        SELECT
+            p.id,
+            p.name,
+            p.sku,
+            p.barcode,
+            p.selling_price,
+            p.cost_price,
+
+            COALESCE(m.units_sold, 0) AS units_sold,
+            COALESCE(m.sales_value, 0) AS sales_value,
+            COALESCE(b.stock_quantity, 0) AS stock_quantity
+
+        FROM products p
+
+        LEFT JOIN (
+            SELECT
+                product_id,
+
+                SUM(ABS(quantity)) AS units_sold,
+
+                SUM(
+                    ABS(quantity) * COALESCE(selling_price, 0)
+                ) AS sales_value
+
+            FROM inventory_movements
+
+            WHERE company = ?
+                AND type = 'sale'
+                AND deleted_at IS NULL
+                AND date >= ?
+                AND date < ?
+                ${movementBranchCondition}
+
+            GROUP BY product_id
+
+        ) m ON m.product_id = p.id
+
+        LEFT JOIN (
+            SELECT
+                product_id,
+
+                SUM(quantity_on_hand) AS stock_quantity
+
+            FROM inventory_batches
+
+            WHERE company = ?
+                AND deleted_at IS NULL
+                ${batchBranchCondition}
+
+            GROUP BY product_id
+
+        ) b ON b.product_id = p.id
+
+        WHERE p.company = ?
+            AND p.deleted_at IS NULL
+            AND p.item_type = 'product'
+
+            ${searchClause}
+            ${filterClause}
+
+        ${orderClause}
+    `;
+
+    const params = [
+        // Movements
+        company,
+        startDate,
+        endDate,
+        ...(branch ? [branch] : []),
+
+        // Batches
+        company,
+        ...(branch ? [branch] : []),
+
+        // Products
+        company,
+
+        // Search
+        ...searchParams,
+    ];
+
+    const products = await db.getAllAsync(query, params);
+
+    return products;
 }

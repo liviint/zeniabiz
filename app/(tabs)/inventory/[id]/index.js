@@ -31,6 +31,7 @@ export default function ProductViewPage() {
 
     const getBatches = async() => {
       const data = await getProductBatches(db, id);
+      console.log(data,"hello batches")
       setStockBatches(data);
     }
 
