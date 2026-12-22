@@ -12,7 +12,9 @@ export async function getCustomers(
         search = "",
     } = {}
 ) {
-    const { company } = getActiveContextSync();
+    const { company, branch } = getActiveContextSync(db);
+
+    if (!company) return [];
 
     let orderBy = "c.name ASC";
 
@@ -43,33 +45,36 @@ export async function getCustomers(
 
     /**
      * =========================
+     * BRANCH FILTER
+     * =========================
+     */
+
+    const branchClause = branch
+        ? "AND s.branch = ?"
+        : "AND s.branch IS NULL";
+
+    /**
+     * =========================
      * HAVING FILTERS
      * =========================
      */
 
     const havingConditions = [];
 
-    // Only customers who made a sale
-    // during the selected period.
     if (range && filter !== "no_sales") {
-        havingConditions.push(
-            "COUNT(s.id) > 0"
-        );
+        havingConditions.push("COUNT(s.id) > 0");
     }
 
     if (filter === "no_sales") {
-      havingConditions.push(
-          "COUNT(s.id) = 0"
-      );
-  }
-    // Customers with outstanding balance.
+        havingConditions.push("COUNT(s.id) = 0");
+    }
+
     if (filter === "with_balance") {
         havingConditions.push(
             "COALESCE(SUM(s.balance_due), 0) > 0"
         );
     }
 
-    // Customers with no outstanding balance.
     if (filter === "no_balance") {
         havingConditions.push(
             "COALESCE(SUM(s.balance_due), 0) <= 0"
@@ -119,9 +124,10 @@ export async function getCustomers(
         case "high_balance":
             orderBy = "balance_due DESC";
             break;
+
         case "high_paid":
-          orderBy =  "total_paid DESC";
-          break;
+            orderBy = "total_paid DESC";
+            break;
 
         default:
             orderBy = "c.name ASC";
@@ -165,8 +171,8 @@ export async function getCustomers(
             ON s.customer_id = c.id
             AND s.company = c.company
             AND s.deleted_at IS NULL
-
             ${timeClause}
+            ${branchClause}
 
         WHERE
             c.company = ?
@@ -226,8 +232,7 @@ export async function getCustomers(
 
     const params = [];
 
-    // Time parameters appear first
-    // because they occur in the JOIN.
+    // Time parameters
     if (range) {
         params.push(
             range.startDate,
@@ -235,22 +240,20 @@ export async function getCustomers(
         );
     }
 
-    // Company placeholder occurs in WHERE.
-    params.push(company);
-
-    // Search placeholders.
-    if (trimmedSearch) {
-        params.push(
-            searchTerm,
-            searchTerm,
-            searchTerm
-        );
+    // Branch parameter
+    if (branch) {
+        params.push(branch);
     }
 
-    return await db.getAllAsync(
-        sql,
-        params
-    );
+    // Company
+    params.push(company);
+
+    // Search
+    if (trimmedSearch) {
+        params.push(searchTerm, searchTerm);
+    }
+
+    return await db.getAllAsync(sql, params);
 }
 
 export async function getCustomerById(db, id) {
