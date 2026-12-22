@@ -16,7 +16,7 @@ export async function upsertExpense(
   }
 ) {
   return withTransaction(db, async() => {
-    const { company, user_id } = getActiveContextSync();
+    const { company, user_id, branch } = getActiveContextSync();
 
     const now = new Date().toISOString();
     const expenseDate = date ? date.toISOString() : now;
@@ -29,6 +29,7 @@ export async function upsertExpense(
       INSERT INTO expenses (
         id,
         company,
+        branch,
         created_by,
         updated_by,
         title,
@@ -41,7 +42,7 @@ export async function upsertExpense(
         updated_at,
         date
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         amount = excluded.amount,
@@ -56,6 +57,7 @@ export async function upsertExpense(
       [
         expenseId,
         company,
+        branch,
         user_id,
         user_id,
         title,
@@ -81,21 +83,43 @@ export async function upsertExpense(
 }
 
 export async function getExpenses(db, timeState) {
-  const { company } = getActiveContextSync();
-  const { startDate, endDate } = normalizeRange(timeState);
-  return await db.getAllAsync(
-    `
-    SELECT *
-    FROM expenses
-    WHERE 
-      company = ?
-      AND date >= ?
-      AND date < ? 
-      AND deleted_at is NULL
-    ORDER BY datetime(date) DESC
-    `,
-    [company,startDate, endDate]
-  );
+    const { company, branch } = getActiveContextSync();
+
+    if (!company) {
+        return [];
+    }
+
+    const { startDate, endDate } = normalizeRange(timeState);
+
+    if (!branch) {
+        return db.getAllAsync(
+            `
+            SELECT *
+            FROM expenses
+            WHERE company = ?
+                AND branch IS NULL
+                AND date >= ?
+                AND date < ?
+                AND deleted_at IS NULL
+            ORDER BY datetime(date) DESC
+            `,
+            [company, startDate, endDate]
+        );
+    }
+
+    return db.getAllAsync(
+        `
+        SELECT *
+        FROM expenses
+        WHERE company = ?
+            AND (branch IS NULL OR branch = ?)
+            AND date >= ?
+            AND date < ?
+            AND deleted_at IS NULL
+        ORDER BY datetime(date) DESC
+        `,
+        [company, branch, startDate, endDate]
+    );
 }
 
 export async function getTransactionById(db, id) {
@@ -144,53 +168,71 @@ export async function deleteExpense(db, id) {
 }
 
 export async function getExpenseStats(db, timeState) {
-  const { company } = getActiveContextSync();
-  const { startDate, endDate } = normalizeRange(timeState);
+    const { company, branch } = getActiveContextSync();
 
-  const overallResult = await db.getFirstAsync(
-    `
-      SELECT
-        COUNT(*) AS count,
-        COALESCE(SUM(e.amount), 0) AS total,
-        COALESCE(AVG(e.amount), 0) AS average,
-        COALESCE(MAX(e.amount), 0) AS largest
-      FROM expenses e
-      WHERE e.deleted_at IS NULL
-        AND company = ?
-        AND e.date >= ?
-        AND e.date <= ?
-    `,
-    [company,startDate, endDate]
-  );
+    if (!company) {
+        return {
+            count: 0,
+            total: 0,
+            average: 0,
+            largest: 0,
+            categories: [],
+        };
+    }
 
-  // Expenses by category
-  const categoryStats = await db.getAllAsync(
-    `
-      SELECT
-        COALESCE(c.name, 'Uncategorized') AS category,
-        COALESCE(c.color, '#808080') AS color,
-        COALESCE(c.icon, 'receipt') AS icon,
-        COUNT(e.id) AS count,
-        COALESCE(SUM(e.amount), 0) AS total
-      FROM expenses e
-        
-      LEFT JOIN expense_categories c
-        ON e.category_id = c.id
-      WHERE e.deleted_at IS NULL
-        AND e.company = ?
-        AND e.date >= ?
-        AND e.date <= ?
-      GROUP BY e.category_id
-      ORDER BY total DESC
-    `,
-    [company,startDate, endDate]
-  );
+    const { startDate, endDate } = normalizeRange(timeState);
 
+    const branchCondition = branch
+        ? "AND (e.branch IS NULL OR e.branch = ?)"
+        : "AND e.branch IS NULL";
 
-  return {
-    ...overallResult,
-    categories: categoryStats,
-  };
+    const params = branch
+        ? [company, startDate, endDate, branch]
+        : [company, startDate, endDate];
+
+    const overallResult = await db.getFirstAsync(
+        `
+        SELECT
+            COUNT(*) AS count,
+            COALESCE(SUM(e.amount), 0) AS total,
+            COALESCE(AVG(e.amount), 0) AS average,
+            COALESCE(MAX(e.amount), 0) AS largest
+        FROM expenses e
+        WHERE e.deleted_at IS NULL
+            AND e.company = ?
+            AND e.date >= ?
+            AND e.date <= ?
+            ${branchCondition}
+        `,
+        params
+    );
+
+    const categoryStats = await db.getAllAsync(
+        `
+        SELECT
+            COALESCE(c.name, 'Uncategorized') AS category,
+            COALESCE(c.color, '#808080') AS color,
+            COALESCE(c.icon, 'receipt') AS icon,
+            COUNT(e.id) AS count,
+            COALESCE(SUM(e.amount), 0) AS total
+        FROM expenses e
+        LEFT JOIN expense_categories c
+            ON e.category_id = c.id
+        WHERE e.deleted_at IS NULL
+            AND e.company = ?
+            AND e.date >= ?
+            AND e.date <= ?
+            ${branchCondition}
+        GROUP BY e.category_id
+        ORDER BY total DESC
+        `,
+        params
+    );
+
+    return {
+        ...overallResult,
+        categories: categoryStats,
+    };
 }
 
 
