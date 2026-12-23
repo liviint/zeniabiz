@@ -3,13 +3,6 @@ import { normalizeRange } from "../../../utils/timeNavigatorHelpers";
 import { getActiveContextSync, newUuid, withTransaction } from "../../utils";
 
 export async function restoreFIFO(db, purchaseId, qty) {
-  const row = await db.getFirstAsync(
-    `SELECT quantity_remaining, quantity FROM inventory_movements WHERE id = ?`,
-    [purchaseId]
-  );
-
-  const current = row.quantity_remaining ?? row.quantity;
-
   await db.runAsync(
     `
     UPDATE inventory_movements
@@ -25,6 +18,8 @@ export async function allocateFIFO(
   productId,
   requiredQty
 ) {
+  const { company, branch } = getActiveContextSync(db);
+
   let remaining = Number(requiredQty);
 
   const batches = await db.getAllAsync(
@@ -36,11 +31,15 @@ export async function allocateFIFO(
       purchase_date
     FROM inventory_batches
     WHERE product_id = ?
+      AND company = ?
       AND deleted_at IS NULL
       AND quantity_on_hand > 0
+      ${branch ? "AND branch = ?" : "AND branch IS NULL"}
     ORDER BY purchase_date ASC, created_at ASC
     `,
-    [productId]
+    branch
+      ? [productId, company, branch]
+      : [productId, company]
   );
 
   const allocations = [];
@@ -50,10 +49,7 @@ export async function allocateFIFO(
 
     const available = Number(batch.quantity_on_hand);
 
-    const take = Math.min(
-      available,
-      remaining
-    );
+    const take = Math.min(available, remaining);
 
     allocations.push({
       batch_id: batch.id,
@@ -74,13 +70,30 @@ export async function allocateFIFO(
 async function insertMovement(db, movement) {
   await db.runAsync(
     `INSERT INTO inventory_movements
-    (id, product_id, batch_id, company, unit_cost, quantity, type, reason, reference_id, date, created_at, updated_at, created_by, updated_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    (
+      id,
+      product_id,
+      batch_id,
+      company,
+      branch,
+      unit_cost,
+      quantity,
+      type,
+      reason,
+      reference_id,
+      date,
+      created_at,
+      updated_at,
+      created_by,
+      updated_by
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       movement.id,
       movement.product_id,
       movement.batch_id,
       movement.company,
+      movement.branch ?? null,
       movement.unit_cost,
       movement.quantity,
       movement.type,
@@ -94,12 +107,11 @@ async function insertMovement(db, movement) {
     ]
   );
 
-  await enqueueSync(db,{
-    model:"inventory_movements",
-    record_id:movement.id,
-    operation:"upsert",
-  })
-
+  await enqueueSync(db, {
+    model: "inventory_movements",
+    record_id: movement.id,
+    operation: "upsert",
+  });
 }
 
 
@@ -187,6 +199,7 @@ async function createSaleReversalMovements(
       product_id: item.product_id,
       batch_id: item.batch_id,
       company,
+      branch:item.branch,
       unit_cost: item.cost_price,
       quantity: item.quantity,
       type: "adjustment",
@@ -263,387 +276,440 @@ async function deleteSalePayments(
 }
 
 export async function createOrUpdateSale(
-  db,
-  {
-    sale_id = null,
-    items = [],
-    note = null,
-    date,
-    title,
-    discount = 0,
-    amount_paid = 0,
-    markedPrice,
-    balance_due,
-    payment_status,
-    payments,
-    total_amount,
-    customer_id,
-  }
+    db,
+    {
+        sale_id = null,
+        items = [],
+        note = null,
+        date,
+        title,
+        discount = 0,
+        amount_paid = 0,
+        markedPrice,
+        balance_due,
+        payment_status,
+        payments,
+        total_amount,
+        customer_id,
+    }
 ) {
-  return withTransaction(db,async() => {
-    const { company, user_id } = getActiveContextSync(db);
+    return withTransaction(db, async () => {
+        const { company, user_id, branch } = getActiveContextSync(db);
 
-    const now = new Date().toISOString();
-    const saleDate = date ? date.toISOString() : now;
+        if (!company || !user_id) {
+            throw new Error("Missing active company or user context");
+        }
 
-    const isEdit = !!sale_id;
-    const id = sale_id || newUuid();
+        const now = new Date().toISOString();
+        const saleDate = date ? date.toISOString() : now;
 
-    await upsertSaleHeader(db,{
-      id,
-      company,
-      user_id,
-      isEdit,
-      title,
-      note,
-      saleDate,
-      markedPrice,
-      discount,
-      customer_id,
-      total_amount,
-      amount_paid,
-      balance_due,
-      payment_status,
-      now,
-    })
+        const isEdit = !!sale_id;
+        const id = sale_id || newUuid();
 
-    await handleSaleItems(db,
-      {
-        saleId:id,
-        company,
-        items,
-        saleDate,
-        user_id,
-        now
-      }
-    )
+        await upsertSaleHeader(db, {
+            id,
+            company,
+            branch,
+            user_id,
+            isEdit,
+            title,
+            note,
+            saleDate,
+            markedPrice,
+            discount,
+            customer_id,
+            total_amount,
+            amount_paid,
+            balance_due,
+            payment_status,
+            now,
+        });
 
-    await createInitialPayment(db, {
-      saleId: id,
-      company,
-      user_id,
-      customer_id: customer_id,
-      amount_paid: amount_paid,
-      saleDate,
-      now,
-      payments
+        await handleSaleItems(db, {
+            saleId: id,
+            company,
+            branch,
+            items,
+            saleDate,
+            user_id,
+            now,
+        });
+
+        await createInitialPayment(db, {
+            saleId: id,
+            company,
+            branch,
+            user_id,
+            customer_id,
+            amount_paid,
+            saleDate,
+            now,
+            payments,
+        });
+
+        return id;
     });
-
-    return id;
-  })
 }
 
 export async function upsertSaleHeader(db, {
-  id,
-  company,
-  user_id,
-  isEdit,
-  title,
-  note,
-  saleDate,
-  markedPrice,
-  discount,
-  customer_id,
-  total_amount,
-  amount_paid,
-  balance_due,
-  payment_status,
-  now,
+    id,
+    company,
+    branch,
+    user_id,
+    isEdit,
+    title,
+    note,
+    saleDate,
+    markedPrice,
+    discount,
+    customer_id,
+    total_amount,
+    amount_paid,
+    balance_due,
+    payment_status,
+    now,
 }) {
-  const finalTitle =
-    title?.trim() ||
-    `Sale - ${total_amount}`;
+    const finalTitle =
+        title?.trim() ||
+        `Sale - ${total_amount}`;
 
-  if (isEdit) {
-      await reverseSale(db, id, { company, user_id });
+    if (isEdit) {
+        await reverseSale(db, id, { company, user_id });
 
-      await db.runAsync(
-        `
-        UPDATE sales
-        SET title = ?, note = ?, date = ?, amount = ?,
-          discount = ?,
-          customer_id = ?,
-          total_amount = ?, 
-          amount_paid = ?, 
-          balance_due = ?,
-          is_credit_sale = ?,
-          payment_status = ?,
-          updated_at = ?
-          WHERE id = ?
-        `,
-        [
-          finalTitle,
-          note ?? null,
-          saleDate,
-          markedPrice,
-
-          discount,
-          customer_id,
-
-          total_amount,
-          amount_paid,
-          balance_due,
-          balance_due > 0 ? 1 : 0,
-          payment_status,
-
-          now,
-          id,
-        ]
-      );
+        await db.runAsync(
+            `
+            UPDATE sales
+            SET
+                title = ?,
+                note = ?,
+                date = ?,
+                amount = ?,
+                discount = ?,
+                customer_id = ?,
+                total_amount = ?,
+                amount_paid = ?,
+                balance_due = ?,
+                is_credit_sale = ?,
+                payment_status = ?,
+                updated_at = ?
+            WHERE id = ?
+                AND company = ?
+            `,
+            [
+                finalTitle,
+                note ?? null,
+                saleDate,
+                markedPrice,
+                discount,
+                customer_id,
+                total_amount,
+                amount_paid,
+                balance_due,
+                balance_due > 0 ? 1 : 0,
+                payment_status,
+                now,
+                id,
+                company,
+            ]
+        );
+    } else {
+        await db.runAsync(
+            `
+            INSERT INTO sales (
+                id,
+                company,
+                branch,
+                title,
+                note,
+                date,
+                amount,
+                discount,
+                customer_id,
+                total_amount,
+                amount_paid,
+                balance_due,
+                is_credit_sale,
+                payment_status,
+                created_at,
+                updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `,
+            [
+                id,
+                company,
+                branch,
+                finalTitle,
+                note ?? null,
+                saleDate,
+                markedPrice,
+                discount,
+                customer_id,
+                total_amount,
+                amount_paid,
+                balance_due,
+                balance_due > 0 ? 1 : 0,
+                payment_status,
+                now,
+                now,
+            ]
+        );
     }
 
-  else {
-    await db.runAsync(
-      `
-      INSERT INTO sales
-        (
-          id, company, title, note, date,
-          amount,
-          discount,
-          customer_id,
-          total_amount,
-          amount_paid,
-          balance_due,
-          is_credit_sale,
-          payment_status,
-          created_at,
-          updated_at
-        )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
-      [
-        id,
-        company,
-        finalTitle,
-        note ?? null,
-        saleDate,
-
-        markedPrice,
-
-        discount,
-        customer_id,
-
-        total_amount,
-        amount_paid,
-        balance_due,
-        balance_due > 0 ? 1 : 0,
-        payment_status,
-
-        now,
-        now,
-      ]
-    );
-  }
-
-  await enqueueSync(db, {
-    model: "sales",
-    record_id: id,
-    operation: "upsert",
-  });
-
+    await enqueueSync(db, {
+        model: "sales",
+        record_id: id,
+        operation: "upsert",
+    });
 }
 
 export async function handleSaleItems(db, {
-  saleId,
-  company,
-  items,
-  saleDate,
-  user_id,
-  now
-},
-) {
-  for (const item of items) {
-    if (item.item_type === "service") {
-      await createServiceSaleItem(db, {
-        saleId,
-        company,
-        item,
-        saleDate,
-        user_id,
-        now,
-      });
-    } else {
-      await handleProductSaleItem(db, {
-        saleId,
-        company,
-        item,
-        saleDate,
-        user_id,
-        now,
-      });
+    saleId,
+    company,
+    branch,
+    items,
+    saleDate,
+    user_id,
+    now,
+}) {
+    for (const item of items) {
+        if (item.item_type === "service") {
+            await createServiceSaleItem(db, {
+                saleId,
+                company,
+                branch,
+                item,
+                saleDate,
+                user_id,
+                now,
+            });
+        } else {
+            await handleProductSaleItem(db, {
+                saleId,
+                company,
+                branch,
+                item,
+                saleDate,
+                user_id,
+                now,
+            });
+        }
     }
-  }
 }
 
-const createServiceSaleItem = async(db,{saleId,company,item}) => {
-    const saleItemId = newUuid();
-
-    await db.runAsync(
-      `
-      INSERT INTO sale_items
-      (id, sale_id, company, product_id, quantity, price, cost_price, batch_id, item_type)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
-      [
-        saleItemId,
-        saleId,
-        company,
-        item.product_id,
-        item.quantity,
-        item.price,
-        0,
-        null,
-        "service"
-      ]
-    );
-
-    await enqueueSync(db, {
-    model: "sale_items",
-    record_id: saleItemId,
-    operation: "upsert",
-  });
-}
-
-const handleProductSaleItem = async(db,{
-  saleId,
-  company,
-  item,
-  user_id,
-  saleDate,
-  now,
+const createServiceSaleItem = async (db, {
+    saleId,
+    company,
+    branch,
+    item,
 }) => {
-  const allocations = await allocateFIFO(
-    db,
-    item.product_id,
-    item.quantity
-  );
-
-  for (const alloc of allocations) {
     const saleItemId = newUuid();
 
     await db.runAsync(
-      `
-      INSERT INTO sale_items
-      (id, sale_id, company, product_id, quantity, price, cost_price, batch_id, item_type)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
-      [
-        saleItemId,
-        saleId,
-        company,
-        item.product_id,
-        alloc.quantity,
-        item.price,
-        alloc.cost_price,
-        alloc.batch_id,
-        "product"
-      ]
-    );
-
-    await enqueueSync(db, {
-      model: "sale_items",
-      record_id: saleItemId,
-      operation: "upsert",
-    });
-
-    const result = await db.runAsync(
-      `
-      UPDATE inventory_batches
-      SET quantity_on_hand = quantity_on_hand - ?,
-          updated_at = ?
-      WHERE id = ?
-        AND quantity_on_hand >= ?
-      `,
-      [
-        alloc.quantity,
-        now,
-        alloc.batch_id,
-        alloc.quantity,
-      ]
-    );
-
-    if (result.changes === 0) {
-      throw new Error("Insufficient batch stock");
-    }
-    
-    await enqueueSync(db, {
-      model: "inventory_batches",
-      record_id: alloc.batch_id,
-      operation: "upsert",
-    });
-
-    await insertMovement(db, {
-      id: newUuid(),
-      product_id: item.product_id,
-      batch_id: alloc.batch_id,
-      company,
-      unit_cost: alloc.cost_price,
-      quantity: -alloc.quantity,
-      type: "sale",
-      reference_id: saleId,
-      date: saleDate,
-      created_by: user_id,
-      updated_by: user_id,
-      created_at: now,
-      updated_at: now,
-    });
-    
-  }
-}
-
-const createInitialPayment = async (
-  db,
-{
-  saleId,
-  company,
-  user_id,
-  customer_id,
-  amount_paid,
-  payments = [],
-  saleDate,
-  now,
-}
-) => {
-
-
-  for (const p of payments) {
-    if (!p || Number(p.amount) <= 0) continue;
-    const paymentId = newUuid();
-      await db.runAsync(
         `
-        INSERT INTO payments
-        (
-          id, company, created_by, updated_by,
-          sale_id, customer_id, payment_type,
-          amount, payment_method, note,
-          date, created_at, updated_at
+        INSERT INTO sale_items (
+            id,
+            sale_id,
+            company,
+            branch,
+            product_id,
+            quantity,
+            price,
+            cost_price,
+            batch_id,
+            item_type
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
         [
-          paymentId,
-          company,
-          user_id,
-          user_id,
-          saleId,
-          customer_id,
-          "SPLIT",
-          p.amount,
-          p.method,
-          "Auto-created from sale",
-          saleDate,
-          now,
-          now,
+            saleItemId,
+            saleId,
+            company,
+            branch,
+            item.product_id,
+            item.quantity,
+            item.price,
+            0,
+            null,
+            "service",
         ]
-      );
+    );
 
-      await enqueueSync(db, {
-        model: "payments",
-        record_id: paymentId,
+    await enqueueSync(db, {
+        model: "sale_items",
+        record_id: saleItemId,
         operation: "upsert",
-      });
-  }
-  return;
+    });
+};
+
+const handleProductSaleItem = async (db, {
+    saleId,
+    company,
+    branch,
+    item,
+    user_id,
+    saleDate,
+    now,
+}) => {
+    const allocations = await allocateFIFO(
+        db,
+        item.product_id,
+        item.quantity,
+        branch
+    );
+
+    for (const alloc of allocations) {
+        const saleItemId = newUuid();
+
+        await db.runAsync(
+            `
+            INSERT INTO sale_items (
+                id,
+                sale_id,
+                company,
+                branch,
+                product_id,
+                quantity,
+                price,
+                cost_price,
+                batch_id,
+                item_type
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `,
+            [
+                saleItemId,
+                saleId,
+                company,
+                branch,
+                item.product_id,
+                alloc.quantity,
+                item.price,
+                alloc.cost_price,
+                alloc.batch_id,
+                "product",
+            ]
+        );
+
+        await enqueueSync(db, {
+            model: "sale_items",
+            record_id: saleItemId,
+            operation: "upsert",
+        });
+
+        const result = await db.runAsync(
+            `
+            UPDATE inventory_batches
+            SET
+                quantity_on_hand = quantity_on_hand - ?,
+                updated_at = ?
+            WHERE id = ?
+                AND company = ?
+                AND branch = ?
+                AND quantity_on_hand >= ?
+            `,
+            [
+                alloc.quantity,
+                now,
+                alloc.batch_id,
+                company,
+                branch,
+                alloc.quantity,
+            ]
+        );
+
+        if (result.changes === 0) {
+            throw new Error("Insufficient batch stock");
+        }
+
+        await enqueueSync(db, {
+            model: "inventory_batches",
+            record_id: alloc.batch_id,
+            operation: "upsert",
+        });
+
+        await insertMovement(db, {
+            id: newUuid(),
+            product_id: item.product_id,
+            batch_id: alloc.batch_id,
+            company,
+            branch,
+            unit_cost: alloc.cost_price,
+            quantity: -alloc.quantity,
+            type: "sale",
+            reference_id: saleId,
+            date: saleDate,
+            created_by: user_id,
+            updated_by: user_id,
+            created_at: now,
+            updated_at: now,
+        });
+    }
+};
+
+const createInitialPayment = async (
+    db,
+    {
+        saleId,
+        company,
+        branch,
+        user_id,
+        customer_id,
+        amount_paid,
+        payments = [],
+        saleDate,
+        now,
+    }
+) => {
+    for (const p of payments) {
+        if (!p || Number(p.amount) <= 0) continue;
+
+        const paymentId = newUuid();
+
+        await db.runAsync(
+            `
+            INSERT INTO payments (
+                id,
+                company,
+                branch,
+                created_by,
+                updated_by,
+                sale_id,
+                customer_id,
+                payment_type,
+                amount,
+                payment_method,
+                note,
+                date,
+                created_at,
+                updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `,
+            [
+                paymentId,
+                company,
+                branch,
+                user_id,
+                user_id,
+                saleId,
+                customer_id,
+                "SPLIT",
+                p.amount,
+                p.method,
+                "Auto-created from sale",
+                saleDate,
+                now,
+                now,
+            ]
+        );
+
+        await enqueueSync(db, {
+            model: "payments",
+            record_id: paymentId,
+            operation: "upsert",
+        });
+    }
 };
 
 
@@ -656,7 +722,7 @@ export async function getSales(
         search = "",
     }
 ) {
-    const { company } = getActiveContextSync();
+    const { company, branch } = getActiveContextSync();
 
     let sql = `
         SELECT
@@ -676,11 +742,15 @@ export async function getSales(
 
     const params = [company];
 
-    /**
-     * =========================
-     * TIME FILTER
-     * =========================
-     */
+    // BRANCH FILTER
+    if (branch) {
+        sql += ` AND sales.branch = ?`;
+        params.push(branch);
+    } else {
+        sql += ` AND sales.branch IS NULL`;
+    }
+
+    // TIME FILTER
     if (timeState) {
         const { startDate, endDate } = normalizeRange(timeState);
 
@@ -692,11 +762,7 @@ export async function getSales(
         params.push(startDate, endDate);
     }
 
-    /**
-     * =========================
-     * FILTERS
-     * =========================
-     */
+    // FILTERS
     if (filter && filter !== "all") {
         switch (filter) {
             case "credit":
@@ -709,11 +775,7 @@ export async function getSales(
         }
     }
 
-    /**
-     * =========================
-     * SEARCH
-     * =========================
-     */
+    // SEARCH
     if (search?.trim()) {
         const term = `%${search.trim()}%`;
 
@@ -738,11 +800,7 @@ export async function getSales(
         );
     }
 
-    /**
-     * =========================
-     * SORTING
-     * =========================
-     */
+    // SORTING
     switch (sort) {
         case "oldest":
             sql += ` ORDER BY datetime(sales.date) ASC`;
@@ -770,19 +828,38 @@ export async function getSales(
 }
 
 export async function getSaleItems(db, sale_id) {
-  const { company } = getActiveContextSync();
+  const { company, branch } = getActiveContextSync(db);
+
+  let branchCondition = "";
+  const params = [company, company];
+
+  if (branch) {
+    branchCondition = `
+      AND s.branch = ?
+      AND si.branch = ?
+    `;
+    params.push(branch, branch);
+  } else {
+    branchCondition = `
+      AND s.branch IS NULL
+      AND si.branch IS NULL
+    `;
+  }
+
+  params.push(sale_id, company);
 
   return await db.getAllAsync(
     `
     SELECT si.*, p.name
     FROM sale_items si
 
-    JOIN sales s 
+    JOIN sales s
       ON s.id = si.sale_id
       AND s.company = ?
       AND s.deleted_at IS NULL
+      ${branchCondition}
 
-    JOIN products p 
+    JOIN products p
       ON p.id = si.product_id
       AND p.company = ?
       AND p.deleted_at IS NULL
@@ -791,7 +868,7 @@ export async function getSaleItems(db, sale_id) {
       AND si.company = ?
       AND si.deleted_at IS NULL
     `,
-    [company, company, sale_id, company]
+    params
   );
 }
 
@@ -817,35 +894,45 @@ export async function getSaleById(db, sale_id) {
 }
 
 export async function rebuildFIFOForProduct(db, productId) {
+  const { company, branch } = getActiveContextSync(db);
   const now = new Date().toISOString();
 
-  // 1️⃣ Load full movement history (SOURCE OF TRUTH)
+  // 1. Load movement history for the active branch
   const movements = await db.getAllAsync(
     `
     SELECT *
     FROM inventory_movements
     WHERE product_id = ?
+      AND company = ?
       AND deleted_at IS NULL
+      ${branch ? "AND branch = ?" : "AND branch IS NULL"}
     ORDER BY date ASC, created_at ASC
     `,
-    [productId]
+    branch
+      ? [productId, company, branch]
+      : [productId, company]
   );
 
-  // 2️⃣ Clear derived state
+  // 2. Clear derived state for the active branch only
   await db.runAsync(
-    `DELETE FROM inventory_batches WHERE product_id = ?`,
-    [productId]
+    `
+    DELETE FROM inventory_batches
+    WHERE product_id = ?
+      AND company = ?
+      ${branch ? "AND branch = ?" : "AND branch IS NULL"}
+    `,
+    branch
+      ? [productId, company, branch]
+      : [productId, company]
   );
 
-  // FIFO queue (in-memory simulation)
+  // FIFO queue
   const fifo = [];
 
   for (const m of movements) {
     const qty = Number(m.quantity);
 
-    // -------------------------
-    // 1. PURCHASE → add to FIFO
-    // -------------------------
+    // PURCHASE → add to FIFO
     if (m.type === "purchase") {
       fifo.push({
         id: newUuid(),
@@ -857,12 +944,11 @@ export async function rebuildFIFOForProduct(db, productId) {
         created_by: m.created_by,
         updated_by: m.updated_by,
         company: m.company,
+        branch: m.branch,
       });
     }
 
-    // -------------------------
-    // 2. SALE → consume FIFO
-    // -------------------------
+    // SALE → consume FIFO
     else if (m.type === "sale") {
       let remaining = Math.abs(qty);
 
@@ -882,11 +968,8 @@ export async function rebuildFIFOForProduct(db, productId) {
       }
     }
 
-    // -------------------------
-    // 3. REVERSAL → restore FIFO
-    // -------------------------
+    // REVERSAL / ADJUSTMENT → add stock
     else if (m.type === "reversal" || m.type === "adjustment") {
-      // treat as stock addition
       fifo.push({
         id: newUuid(),
         product_id: m.product_id,
@@ -897,19 +980,32 @@ export async function rebuildFIFOForProduct(db, productId) {
         created_by: m.created_by,
         updated_by: m.updated_by,
         company: m.company,
+        branch: m.branch,
       });
     }
   }
 
-  // 3️⃣ Persist rebuilt FIFO state
+  // 3. Persist rebuilt FIFO state
   for (const b of fifo) {
     if (b.quantity_remaining <= 0) continue;
 
     await db.runAsync(
       `
-      INSERT INTO inventory_batches
-      (id, product_id, quantity_remaining, cost_price, selling_price, date, created_by, updated_by, company, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO inventory_batches (
+        id,
+        product_id,
+        quantity_remaining,
+        cost_price,
+        selling_price,
+        date,
+        created_by,
+        updated_by,
+        company,
+        branch,
+        created_at,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       [
         b.id,
@@ -921,6 +1017,7 @@ export async function rebuildFIFOForProduct(db, productId) {
         b.created_by,
         b.updated_by,
         b.company,
+        b.branch,
         now,
         now,
       ]
