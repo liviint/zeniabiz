@@ -828,25 +828,7 @@ export async function getSales(
 }
 
 export async function getSaleItems(db, sale_id) {
-  const { company, branch } = getActiveContextSync(db);
-
-  let branchCondition = "";
-  const params = [company, company];
-
-  if (branch) {
-    branchCondition = `
-      AND s.branch = ?
-      AND si.branch = ?
-    `;
-    params.push(branch, branch);
-  } else {
-    branchCondition = `
-      AND s.branch IS NULL
-      AND si.branch IS NULL
-    `;
-  }
-
-  params.push(sale_id, company);
+  const { company } = getActiveContextSync(db);
 
   return await db.getAllAsync(
     `
@@ -857,7 +839,6 @@ export async function getSaleItems(db, sale_id) {
       ON s.id = si.sale_id
       AND s.company = ?
       AND s.deleted_at IS NULL
-      ${branchCondition}
 
     JOIN products p
       ON p.id = si.product_id
@@ -868,7 +849,7 @@ export async function getSaleItems(db, sale_id) {
       AND si.company = ?
       AND si.deleted_at IS NULL
     `,
-    params
+    [company, company, sale_id, company]
   );
 }
 
