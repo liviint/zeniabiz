@@ -1,6 +1,7 @@
 import { withTransaction, newUuid } from "../../utils";
-import { createInitialBranches } from "./index"
+import { createInitialBranches } from "./index";
 import { setSetting } from "../../query/settings";
+import { enqueueSync } from "../../../cloudSync/syncEvent";
 
 export async function migrateToMainBranch(db, company, user_id) {
   return withTransaction(db, async () => {
@@ -11,29 +12,29 @@ export async function migrateToMainBranch(db, company, user_id) {
       throw new Error("Company and user_id are required");
     }
 
-    // 1. Find an existing Main Branch
+    // 1. Find or create Main Branch
     const mainBranch = await db.getFirstAsync(
-  `
-  SELECT id
-  FROM branches
-  WHERE company = ?
-    AND is_main = 1
-    AND deleted_at IS NULL
-  LIMIT 1
-  `,
-  [company]
-);
+      `
+      SELECT id
+      FROM branches
+      WHERE company = ?
+        AND is_main = 1
+        AND deleted_at IS NULL
+      LIMIT 1
+      `,
+      [company]
+    );
 
     let branchId;
 
-if (mainBranch) {
-  branchId = mainBranch.id;
-} else {
-  const createdBranch = await createInitialBranches(db, company);
-  branchId = createdBranch.id;
-}
+    if (mainBranch) {
+      branchId = mainBranch.id;
+    } else {
+      const createdBranch = await createInitialBranches(db, company);
+      branchId = createdBranch.id;
+    }
 
-    // 3. Find the owner's company membership
+    // 2. Find owner's company membership
     const companyMember = await db.getFirstAsync(
       `
       SELECT uuid
@@ -50,47 +51,63 @@ if (mainBranch) {
       throw new Error("Owner company membership not found");
     }
 
-    // 4. Assign owner to Main Branch
+    // 3. Assign owner to Main Branch
     const existingMembership = await db.getFirstAsync(
-  `
-  SELECT id
-  FROM branch_members
-  WHERE branch = ?
-    AND company_member = ?
-    AND deleted_at IS NULL
-  LIMIT 1
-  `,
-  [branchId, companyMember.uuid]
-);
+      `
+      SELECT id
+      FROM branch_members
+      WHERE branch = ?
+        AND company_member = ?
+        AND deleted_at IS NULL
+      LIMIT 1
+      `,
+      [branchId, companyMember.uuid]
+    );
+
+    let membershipId;
 
     if (existingMembership) {
+      membershipId = existingMembership.id;
+
       await db.runAsync(
-  `
-  UPDATE branch_members
-  SET is_default = 1,
-      is_active = 1,
-      updated_at = ?
-  WHERE id = ?
-  `,
-  [now, existingMembership.id]
-);
+        `
+        UPDATE branch_members
+        SET is_default = 1,
+            is_active = 1,
+            updated_at = ?
+        WHERE id = ?
+        `,
+        [now, membershipId]
+      );
     } else {
+      membershipId = newUuid();
+
       await db.runAsync(
-  `
-  INSERT INTO branch_members (
-    id,
-    branch,
-    company_member,
-    is_default,
-    is_active
-  )
-  VALUES (?, ?, ?, 1, 1)
-  `,
-  [newUuid(), branchId, companyMember.uuid]
-);
+        `
+        INSERT INTO branch_members (
+          id,
+          branch,
+          company_member,
+          is_default,
+          is_active
+        )
+        VALUES (?, ?, ?, 1, 1)
+        `,
+        [membershipId, branchId, companyMember.uuid]
+      );
     }
 
-    // 5. Migrate all existing branchless company records
+    await enqueueSync(
+      db,
+      {
+        model: "branch_members",
+        record_id: membershipId,
+        operation: "upsert",
+      },
+      company
+    );
+
+    // 4. Migrate existing branchless company records
     const tables = await db.getAllAsync(
       `
       SELECT name
@@ -118,11 +135,30 @@ if (mainBranch) {
         column => column.name === "branch"
       );
 
-      if (!hasCompany || !hasBranch) {
+      const hasId = columns.some(
+        column => column.name === "id"
+      );
+
+      if (!hasCompany || !hasBranch || !hasId) {
         continue;
       }
 
-      const result = await db.runAsync(
+      // Get records before updating so their IDs can be queued
+      const records = await db.getAllAsync(
+        `
+        SELECT id
+        FROM "${escapedTableName}"
+        WHERE company = ?
+          AND branch IS NULL
+        `,
+        [company]
+      );
+
+      if (records.length === 0) {
+        continue;
+      }
+
+      await db.runAsync(
         `
         UPDATE "${escapedTableName}"
         SET branch = ?
@@ -132,15 +168,26 @@ if (mainBranch) {
         [branchId, company]
       );
 
-      if (result.changes > 0) {
-        migratedTables.push({
-          table: tableName,
-          records: result.changes,
-        });
+      // Queue each migrated record for synchronization
+      for (const record of records) {
+        await enqueueSync(
+          db,
+          {
+            model: tableName,
+            record_id: record.id,
+            operation: "upsert",
+          },
+          company
+        );
       }
+
+      migratedTables.push({
+        table: tableName,
+        records: records.length,
+      });
     }
 
-    // 6. Set Main Branch as the current session branch
+    // 5. Set Main Branch as current session branch
     await db.runAsync(
       `
       UPDATE app_session
@@ -152,14 +199,10 @@ if (mainBranch) {
           OR branch_uuid = ''
         )
       `,
-      [
-        branchId,
-        company,
-        user_id,
-      ]
+      [branchId, company, user_id]
     );
 
-    // 7. Record migration version
+    // 6. Record migration version
     await setSetting(db, "db_version", MIGRATION_VERSION);
 
     return {
