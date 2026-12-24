@@ -21,7 +21,8 @@ import {
   addFieledsToAppSession_15_07_2026,
   createInitialBranches ,
   addBranchToSession,
-  addBranchColToTables
+  addBranchColToTables,
+  migrateToMainBranch
 } from "../../db/migrations"
 
 import {
@@ -149,6 +150,38 @@ const migrateDbIfNeeded = async (db) => {
   if(currentVersion < 13){
     await addBranchColToTables(db);
     currentVersion = 13;
+    await setSetting(db, "db_version", currentVersion);
+  }
+
+  if (currentVersion < 14) {
+    const companies = await db.getAllAsync(`
+      SELECT uuid
+      FROM companies
+    `);
+
+    for (const company of companies) {
+      const session = await db.getFirstAsync(
+        `
+        SELECT user_uuid
+        FROM app_session
+        WHERE company_uuid = ?
+        LIMIT 1
+        `,
+        [company.uuid]
+      );
+
+      if (!session?.user_uuid) {
+        continue;
+      }
+
+      await migrateToMainBranch(
+        db,
+        company.uuid,
+        session.user_uuid
+      );
+    }
+
+    currentVersion = 14;
     await setSetting(db, "db_version", currentVersion);
   }
   
