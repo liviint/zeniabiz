@@ -1,4 +1,5 @@
 import { withTransaction, newUuid } from "../../utils";
+import { createInitialBranches } from "./index"
 import { setSetting } from "../../query/settings";
 
 export async function migrateToMainBranch(db, company, user_id) {
@@ -12,52 +13,25 @@ export async function migrateToMainBranch(db, company, user_id) {
 
     // 1. Find an existing Main Branch
     const mainBranch = await db.getFirstAsync(
-      `
-      SELECT uuid
-      FROM branches
-      WHERE company = ?
-        AND is_main = 1
-        AND deleted_at IS NULL
-      LIMIT 1
-      `,
-      [company]
-    );
+  `
+  SELECT id
+  FROM branches
+  WHERE company = ?
+    AND is_main = 1
+    AND deleted_at IS NULL
+  LIMIT 1
+  `,
+  [company]
+);
 
     let branchId;
 
-    // 2. Create Main Branch if it doesn't exist
-    if (mainBranch) {
-      branchId = mainBranch.uuid;
-    } else {
-      branchId = newUuid();
-
-      await db.runAsync(
-        `
-        INSERT INTO branches (
-          uuid,
-          company,
-          name,
-          code,
-          phone,
-          email,
-          address,
-          is_main,
-          is_active,
-          created_at,
-          updated_at
-        )
-        VALUES (?, ?, ?, ?, NULL, NULL, NULL, 1, 1, ?, ?)
-        `,
-        [
-          branchId,
-          company,
-          "Main Branch",
-          "MAIN",
-          now,
-          now,
-        ]
-      );
-    }
+if (mainBranch) {
+  branchId = mainBranch.id;
+} else {
+  const createdBranch = await createInitialBranches(db, company);
+  branchId = createdBranch.id;
+}
 
     // 3. Find the owner's company membership
     const companyMember = await db.getFirstAsync(
@@ -78,44 +52,42 @@ export async function migrateToMainBranch(db, company, user_id) {
 
     // 4. Assign owner to Main Branch
     const existingMembership = await db.getFirstAsync(
-      `
-      SELECT uuid
-      FROM branch_members
-      WHERE branch = ?
-        AND company_member = ?
-      LIMIT 1
-      `,
-      [branchId, companyMember.uuid]
-    );
+  `
+  SELECT id
+  FROM branch_members
+  WHERE branch = ?
+    AND company_member = ?
+    AND deleted_at IS NULL
+  LIMIT 1
+  `,
+  [branchId, companyMember.uuid]
+);
 
     if (existingMembership) {
       await db.runAsync(
-        `
-        UPDATE branch_members
-        SET is_default = 1,
-            is_active = 1
-        WHERE uuid = ?
-        `,
-        [existingMembership.uuid]
-      );
+  `
+  UPDATE branch_members
+  SET is_default = 1,
+      is_active = 1,
+      updated_at = ?
+  WHERE id = ?
+  `,
+  [now, existingMembership.id]
+);
     } else {
       await db.runAsync(
-        `
-        INSERT INTO branch_members (
-          uuid,
-          branch,
-          company_member,
-          is_default,
-          is_active
-        )
-        VALUES (?, ?, ?, 1, 1)
-        `,
-        [
-          newUuid(),
-          branchId,
-          companyMember.uuid,
-        ]
-      );
+  `
+  INSERT INTO branch_members (
+    id,
+    branch,
+    company_member,
+    is_default,
+    is_active
+  )
+  VALUES (?, ?, ?, 1, 1)
+  `,
+  [newUuid(), branchId, companyMember.uuid]
+);
     }
 
     // 5. Migrate all existing branchless company records
