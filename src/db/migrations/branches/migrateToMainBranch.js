@@ -8,7 +8,6 @@ const branchTables = [
     "inventory_batches",
     "inventory_movements",
     "expenses",
-    "purchases",
 ];
 
 export async function migrateToMainBranch(db, company, user_id) {

@@ -62,6 +62,7 @@ const MODEL_CONFIG = {
     fields: [
       "id",
       "company",
+      "branch",
       "created_by",
       "updated_by",
       "title",
@@ -89,6 +90,7 @@ const MODEL_CONFIG = {
     fields: [
       "id",
       "company",
+      "branch",
       "created_by",
       "updated_by",
       "sale_id",
@@ -110,6 +112,7 @@ const MODEL_CONFIG = {
     fields: [
       "id",
       "company",
+      "branch",
       "amount",
       "payee",
       "title",
@@ -179,6 +182,7 @@ const MODEL_CONFIG = {
     fields: [
       "id",
       "company",
+      "branch",
       "created_by",
       "updated_by",
       "product_id",
@@ -199,6 +203,7 @@ const MODEL_CONFIG = {
     fields: [
       "id",
       "company",
+      "branch",
       "created_by",
       "updated_by",
       "product_id",
@@ -222,6 +227,7 @@ const MODEL_CONFIG = {
     fields: [
       "id",
       "company",
+      "branch",
       "created_by",
       "updated_by",
       "sale_id",
