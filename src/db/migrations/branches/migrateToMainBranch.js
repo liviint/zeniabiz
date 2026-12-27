@@ -10,14 +10,13 @@ const branchTables = [
     "expenses",
 ];
 
-export async function migrateToMainBranch(db, company, user_id) {
+export async function migrateToMainBranch(db, company) {
   console.log("[MainBranch Migration] Starting...");
   console.log("[MainBranch Migration] Company:", company);
-  console.log("[MainBranch Migration] User:", user_id);
 
   return withTransaction(db, async () => {
     try {
-      if (!company || !user_id) {
+      if (!company) {
         console.error("[MainBranch Migration] Company and user_id are required");
         throw new Error("Company and user_id are required");
       }
@@ -125,13 +124,12 @@ export async function migrateToMainBranch(db, company, user_id) {
         UPDATE app_session
         SET branch_uuid = ?
         WHERE company_uuid = ?
-          AND user_uuid = ?
           AND (
             branch_uuid IS NULL
             OR branch_uuid = ''
           )
         `,
-        [branchId, company, user_id]
+        [branchId, company]
       );
 
       console.log(

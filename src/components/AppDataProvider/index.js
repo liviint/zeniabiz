@@ -168,28 +168,6 @@ const migrateDbIfNeeded = async (db) => {
   for (const company of companies) {
     console.log(`[Migration 14] Processing company: ${company.uuid}`);
 
-    const session = await db.getFirstAsync(
-      `
-      SELECT user_uuid
-      FROM app_session
-      WHERE company_uuid = ?
-      LIMIT 1
-      `,
-      [company.uuid]
-    );
-
-    console.log(
-      `[Migration 14] Session for ${company.uuid}:`,
-      session
-    );
-
-    if (!session?.user_uuid) {
-      console.warn(
-        `[Migration 14] Skipping company ${company.uuid}: No session user found`
-      );
-      continue;
-    }
-
     try {
       console.log(
         `[Migration 14] Running migrateToMainBranch for ${company.uuid}...`
@@ -197,8 +175,7 @@ const migrateDbIfNeeded = async (db) => {
 
       const result = await migrateToMainBranch(
         db,
-        company.uuid,
-        session.user_uuid
+        company.uuid
       );
 
       console.log(
