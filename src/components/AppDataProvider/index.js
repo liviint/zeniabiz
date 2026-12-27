@@ -154,36 +154,74 @@ const migrateDbIfNeeded = async (db) => {
   }
 
   if (currentVersion < 14) {
-    const companies = await db.getAllAsync(`
-      SELECT uuid
-      FROM companies
-    `);
+  console.log("[Migration 14] Starting Main Branch migration...");
+  console.log("[Migration 14] Current DB version:", currentVersion);
 
-    for (const company of companies) {
-      const session = await db.getFirstAsync(
-        `
-        SELECT user_uuid
-        FROM app_session
-        WHERE company_uuid = ?
-        LIMIT 1
-        `,
-        [company.uuid]
+  const companies = await db.getAllAsync(`
+    SELECT uuid
+    FROM companies
+  `);
+
+  console.log("[Migration 14] Companies found:", companies.length);
+  console.log("[Migration 14] Company list:", companies);
+
+  for (const company of companies) {
+    console.log(`[Migration 14] Processing company: ${company.uuid}`);
+
+    const session = await db.getFirstAsync(
+      `
+      SELECT user_uuid
+      FROM app_session
+      WHERE company_uuid = ?
+      LIMIT 1
+      `,
+      [company.uuid]
+    );
+
+    console.log(
+      `[Migration 14] Session for ${company.uuid}:`,
+      session
+    );
+
+    if (!session?.user_uuid) {
+      console.warn(
+        `[Migration 14] Skipping company ${company.uuid}: No session user found`
+      );
+      continue;
+    }
+
+    try {
+      console.log(
+        `[Migration 14] Running migrateToMainBranch for ${company.uuid}...`
       );
 
-      if (!session?.user_uuid) {
-        continue;
-      }
-
-      await migrateToMainBranch(
+      const result = await migrateToMainBranch(
         db,
         company.uuid,
         session.user_uuid
       );
-    }
 
-    currentVersion = 14;
-    await setSetting(db, "db_version", currentVersion);
+      console.log(
+        `[Migration 14] Migration result for ${company.uuid}:`,
+        result
+      );
+    } catch (error) {
+      console.error(
+        `[Migration 14] Failed for company ${company.uuid}:`,
+        error
+      );
+      throw error;
+    }
   }
+
+  console.log("[Migration 14] All companies processed.");
+
+  currentVersion = 14;
+  await setSetting(db, "db_version", currentVersion);
+
+  console.log("[Migration 14] Database version updated to:", currentVersion);
+  console.log("[Migration 14] Migration completed successfully.");
+}
   
 }
 
