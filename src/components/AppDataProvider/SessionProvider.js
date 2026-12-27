@@ -9,6 +9,7 @@ import { loadActiveContext } from "../../db/utils";
 import { logoutUser } from "../../utils/auth/logout"
 import { authEvents } from "@/api";
 import { versionUpdates } from "@/src/utils/versionUpdates";
+import { migrateToMainBranch } from "@/src/db/migrations";
 
 
 export default function SessionProvider({ children }) {
@@ -25,7 +26,8 @@ useEffect(() => {
     );
 
     if (session) {
-      await loadActiveContext(db);
+      let ctx =  await loadActiveContext(db);
+      setActiveContext(ctx)
       setReady(true)
     } else {
       const userUuid = await ensureLocalUser(db);
@@ -37,6 +39,18 @@ useEffect(() => {
     }
   })();
 }, []);
+
+useEffect(() => {
+  console.log(activeContext,"hello active ctx")
+  if(activeContext?.company){
+    migrateToMainBranch(
+      db,
+      activeContext.company
+    );
+    loadActiveContext(db);
+  }
+
+},[db,activeContext])
 
 useEffect(() => {
   const handleUnauthorized = async () => {

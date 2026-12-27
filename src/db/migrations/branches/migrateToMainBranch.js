@@ -1,5 +1,6 @@
 import { withTransaction } from "../../utils";
 import { enqueueSync } from "../../../cloudSync/syncEvent";
+import { createInitialBranches } from ".";
 
 const branchTables = [
     "sales",
@@ -24,7 +25,7 @@ export async function migrateToMainBranch(db, company) {
       // 1. Find Main Branch
       console.log("[MainBranch Migration] Looking for Main Branch...");
 
-      const mainBranch = await db.getFirstAsync(
+      let mainBranch = await db.getFirstAsync(
         `
         SELECT id
         FROM branches
@@ -39,8 +40,10 @@ export async function migrateToMainBranch(db, company) {
       console.log("[MainBranch Migration] Main Branch result:", mainBranch);
 
       if (!mainBranch) {
-        throw new Error(`Main Branch not found for company: ${company}`);
+        mainBranch = await createInitialBranches(db, company)
+        // throw new Error(`Main Branch not found for company: ${company}`);
       }
+      console.log("[MainBranch Migration] Main Branch result:", mainBranch);
 
       const branchId = mainBranch.id;
 
