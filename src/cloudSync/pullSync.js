@@ -22,7 +22,7 @@ const MODEL_CONFIG = {
       "updated_at",
       "deleted_at",
     ],
-    conflictKeys: ["id"],
+    conflictKeys: ["company", "code"],
   },
   customers: {
     fields: [
@@ -354,7 +354,9 @@ export async function applyServerChanges(db, model, items) {
       .map((k) => `${k} = excluded.${k}`)
       .join(", ");
 
-    const conflictClause = `(${conflictKeys.join(", ")})`;
+    const conflictClause = model === "branches"
+            ? `(company, code) WHERE deleted_at IS NULL`
+            : `(${conflictKeys.join(", ")})`;
 
     try {
       await db.runAsync(
