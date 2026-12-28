@@ -114,7 +114,6 @@ export default function SalesList() {
         sort,
         search:debouncedSearch
       });
-      console.log(data,"hello all sales test branch")
       if (isMounted()) {
         setSales(data || []);
       }

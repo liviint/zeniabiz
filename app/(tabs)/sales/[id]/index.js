@@ -102,7 +102,7 @@ export default function SaleDetails() {
           </View>
 
           {
-            sale?.balance_due && 
+            !!sale?.balance_due && 
               <View style={styles.summaryRow}>
                 <SecondaryText>Balance</SecondaryText>
 
@@ -115,7 +115,7 @@ export default function SaleDetails() {
           }
 
           {
-            sale?.amount_waived  && 
+            !!sale?.amount_waived  && 
               <View style={styles.summaryRow}>
                 <SecondaryText>Waived</SecondaryText>
 
