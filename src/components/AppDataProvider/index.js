@@ -152,53 +152,6 @@ const migrateDbIfNeeded = async (db) => {
     currentVersion = 13;
     await setSetting(db, "db_version", currentVersion);
   }
-
-//   if (currentVersion < 14) {
-//   console.log("[Migration 14] Starting Main Branch migration...");
-//   console.log("[Migration 14] Current DB version:", currentVersion);
-
-//   const companies = await db.getAllAsync(`
-//     SELECT uuid
-//     FROM companies
-//   `);
-
-//   console.log("[Migration 14] Companies found:", companies.length);
-//   console.log("[Migration 14] Company list:", companies);
-
-//   for (const company of companies) {
-//     console.log(`[Migration 14] Processing company: ${company.uuid}`);
-
-//     try {
-//       console.log(
-//         `[Migration 14] Running migrateToMainBranch for ${company.uuid}...`
-//       );
-
-//       const result = await migrateToMainBranch(
-//         db,
-//         company.uuid
-//       );
-
-//       console.log(
-//         `[Migration 14] Migration result for ${company.uuid}:`,
-//         result
-//       );
-//     } catch (error) {
-//       console.error(
-//         `[Migration 14] Failed for company ${company.uuid}:`,
-//         error
-//       );
-//       throw error;
-//     }
-//   }
-
-//   console.log("[Migration 14] All companies processed.");
-
-//   currentVersion = 14;
-//   await setSetting(db, "db_version", currentVersion);
-
-//   console.log("[Migration 14] Database version updated to:", currentVersion);
-//   console.log("[Migration 14] Migration completed successfully.");
-// }
   
 }
 

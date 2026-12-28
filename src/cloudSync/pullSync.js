@@ -1,3 +1,5 @@
+import { ensureMainBranch } from "../db/query/branches";
+import { loadActiveContext } from "../db/utils";
 import { getSyncCursor, saveSyncCursor } from "./syncState";
 import { api } from "@/api";
 
@@ -369,6 +371,11 @@ export async function applyServerChanges(db, model, items) {
       console.log(error,"hello apply server changes error")
     }
 
+  }
+
+  if (model === "branches") {
+    await ensureMainBranch(db)
+    await loadActiveContext(db)
   }
 
 }
