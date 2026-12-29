@@ -34,7 +34,7 @@ const endOfRange3Months = (d) =>
 
 const startOfAllTime = () => new Date(0);
 
-const endOfAllTime = () => new Date();
+const endOfAllTime = () => new Date("9999-12-31T23:59:59.999Z");
 
 export const createRange = (type, baseDate = new Date()) => {
     switch (type) {
